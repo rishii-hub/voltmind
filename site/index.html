@@ -41,7 +41,7 @@ nav a:hover{color:var(--accent)}
   -webkit-mask-image:linear-gradient(180deg,#000 58%,transparent);
           mask-image:linear-gradient(180deg,#000 58%,transparent)}
 #scope{position:absolute;inset:-40px -28px auto -28px;height:560px;width:calc(100% + 56px);
-  pointer-events:none;opacity:.9;
+  pointer-events:none;opacity:.5;
   -webkit-mask-image:linear-gradient(180deg,#000 62%,transparent);
           mask-image:linear-gradient(180deg,#000 62%,transparent)}
 .hero .inner{position:relative;z-index:2}
@@ -69,6 +69,7 @@ nav a:hover{color:var(--accent)}
 .frame .bar i{width:11px;height:11px;border-radius:50%;background:var(--raised);
   border:1px solid var(--hairline)}
 .frame .bar span{margin-left:10px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.frame{max-width:760px;margin-left:auto;margin-right:auto}
 .frame img{display:block;width:100%}
 
 section{padding:104px 0 8px}
@@ -86,7 +87,11 @@ section>p{color:var(--secondary);font-size:17.5px;max-width:640px;margin:0}
 .tag.r{color:var(--red)} .tag.r .dot{background:var(--red)}
 .row h3{font-family:var(--display);font-weight:600;margin:0 0 8px;font-size:22px}
 .row p{margin:0;color:var(--secondary);max-width:600px}
-img.shot{width:100%;border:1px solid var(--hairline);border-radius:18px;margin-top:44px;
+.row p.artifact{margin-top:16px;font-family:var(--mono);font-size:13px;
+  color:var(--muted);border:1px solid var(--hairline);border-radius:9px;
+  padding:11px 15px;display:inline-block;background:var(--card)}
+.row p.artifact b{color:var(--accent);font-weight:400}
+img.shot{display:block;max-width:760px;margin-left:auto;margin-right:auto;width:100%;border:1px solid var(--hairline);border-radius:18px;margin-top:44px;
   box-shadow:0 32px 64px -24px rgba(0,0,0,.65)}
 .score{display:flex;align-items:baseline;gap:30px;flex-wrap:wrap;margin:48px 0 16px}
 .score .from{font-family:var(--mono);font-size:clamp(44px,6vw,72px);color:var(--muted);
@@ -109,6 +114,14 @@ footer a:hover{color:var(--accent)}
 #schem .node{fill:var(--accent)}
 #schem .lbl{fill:var(--text);font:500 15px var(--mono)}
 #schem .lbl.dim{fill:var(--muted);font-size:13px}
+section.paper{background:#f4f1e8;color:#1c1a14;margin:104px -28px 0;
+  padding:84px 28px 64px;border-radius:22px}
+section.paper h2{color:#1c1a14}
+section.paper>p{color:#5a5648}
+section.paper #schem .wire{stroke:rgba(28,26,20,.6)}
+section.paper #schem .part{stroke:#b97a1e;fill:rgba(232,163,61,.10)}
+section.paper #schem .lbl{fill:#1c1a14}
+section.paper #schem .lbl.dim{fill:#8a8574}
 /* staggered reveal */
 .rv{opacity:0;transform:translateY(22px);
   transition:opacity .7s var(--ease),transform .7s var(--ease)}
@@ -150,10 +163,10 @@ footer a:hover{color:var(--accent)}
       <a class="btn" href="https://github.com/rishii-hub/voltmind">Get it on GitHub</a>
       <a class="textlink" href="#evidence">See the evidence labels</a>
     </div>
-    <p class="readout rv d3">CH1&nbsp; 555 astable&nbsp; <b>1004.7 Hz</b> measured / 1 kHz target&nbsp;&nbsp;·&nbsp;&nbsp;move your cursor over the trace</p>
+    <p class="readout rv d3">CH1&nbsp; 555 astable&nbsp; <b>2075.7 Hz</b> measured / 2 kHz target&nbsp;&nbsp;·&nbsp;&nbsp;move your cursor over the trace</p>
     <div class="frame rv d4" data-subject data-parallax="0.04">
       <div class="bar"><i></i><i></i><i></i><span>127.0.0.1:8765</span></div>
-      <img src="design.png" alt="VoltMind design result: verified 555 timer with schematic, E-series component values, BOM and worked solution">
+      <img src="design-crop.png" alt="VoltMind design result: verified 555 timer with schematic, E-series component values, BOM and worked solution">
     </div>
   </div>
 </div>
@@ -172,6 +185,7 @@ footer a:hover{color:var(--accent)}
         amplifiers. Values are snapped to E-series parts you can buy, then simulated
         in ngspice. The number you see is the measured one, with a wired schematic,
         a bill of materials, and a worked solution.</p>
+        <p class="artifact">frequency <b>2075.7 Hz</b> · RA 1kΩ (E24) · RB 3kΩ (E24) · C 100nF (E12)</p>
       </div>
     </div>
     <div class="row rv">
@@ -182,6 +196,7 @@ footer a:hover{color:var(--accent)}
         Answers quote the exact sentence and page, machine-checked against the book
         before display, back in about five seconds. If it is not in the text,
         VoltMind says so instead of inventing it.</p>
+        <p class="artifact">kuphaldt-vol1-dc.pdf · p.383 · <b>quote verified</b></p>
       </div>
     </div>
     <div class="row rv">
@@ -191,10 +206,11 @@ footer a:hover{color:var(--accent)}
         <p>No simulation and no citation means no label upgrade. A design prompt with
         no numeric target is refused rather than hallucinated into a spec, and
         prompt-injection fixtures are blocked before the model ever sees them.</p>
+        <p class="artifact">no design target in prompt · <b>refused, model not called</b></p>
       </div>
     </div>
   </div>
-  <img class="shot rv" data-parallax="0.03" src="ask.png" alt="VoltMind textbook answer with a verified citation to page 150">
+  <img class="shot rv" data-parallax="0.03" src="ask-crop.png" alt="VoltMind textbook answer with a verified citation to page 150">
 </section>
 
 <section id="why">
@@ -216,7 +232,7 @@ footer a:hover{color:var(--accent)}
 </section>
 
 
-<section id="circuit">
+<section id="circuit" class="paper">
   <h2 class="rv">One prompt in. A checked circuit out.</h2>
   <p class="rv d1">Scroll: the 555 astable draws itself the way VoltMind builds it —
   values chosen by code, snapped to parts you can buy, then measured in simulation.</p>
@@ -235,7 +251,7 @@ footer a:hover{color:var(--accent)}
     <text x="520" y="146" class="lbl" text-anchor="middle">NE555</text>
     <text x="520" y="170" class="lbl dim" text-anchor="middle">astable · 1 kHz</text>
     <text x="150" y="156" class="lbl">RA 1k</text>
-    <text x="512" y="156" class="lbl">RB 6.8k</text>
+    <text x="330" y="156" class="lbl">RB 6.8k</text>
     <text x="700" y="138" class="lbl">OUT</text>
     <text x="80" y="44" class="lbl dim">VCC 5V</text>
     <circle class="node" cx="200" cy="60" r="5"/>
