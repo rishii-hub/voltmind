@@ -12,6 +12,8 @@ eviction happens on shutdown.
 from __future__ import annotations
 
 import json
+import mimetypes
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
 
@@ -121,6 +123,7 @@ intent, deterministic code does the math.</p>
 <option value="design">Design</option><option value="ask">Ask books</option>
 </select>
 <button class="primary" id="go" onclick="go()">Run</button>
+<button id="voice" onclick="voice()">Voice</button>
 <span class="seg" role="group" aria-label="Answer style">
 <button id="style-steps" class="on" onclick="setStyle('steps')">Step by step</button>
 <button id="style-answer" onclick="setStyle('answer')">Just the answer</button>
@@ -143,6 +146,17 @@ function ex(el){document.getElementById('prompt').value=el.textContent;go();}
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const pretty=t=>esc(t).replace(/kohm/g,'kΩ').replace(/Mohm/g,'MΩ')
   .replace(/ohm/g,'Ω').replace(/uF/g,'µF');
+function voice(){
+  try{localStorage.removeItem('voltmind.voice')}catch(e){}
+  window.open('/voice','voltmind-voice','width=760,height=640');
+}
+window.addEventListener('focus',()=>{
+  try{
+    const t=localStorage.getItem('voltmind.voice');
+    if(t){document.getElementById('prompt').value=t;
+      localStorage.removeItem('voltmind.voice');}
+  }catch(e){}
+});
 async function go(){
   const out=document.getElementById('out');
   const btn=document.getElementById('go');
@@ -291,10 +305,44 @@ def make_handler(llm: Callable[[str], str], evict_llm=None):
             pass
 
         def do_GET(self):
+            if self.path.startswith("/voice"):
+                return self._voice()
             body = PAGE.encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _voice(self):
+            root = Path("data/voice").resolve()
+            rel = self.path[len("/voice"):].lstrip("/") or "index.html"
+            target = (root / rel).resolve()
+            if root not in target.parents and target != root:
+                self.send_error(403)
+                return
+            if not target.is_file():
+                body = (b"Voice assets not downloaded yet. Run: "
+                        b"uv run --python 3.12 python "
+                        b"scripts/fetch_voice.py")
+                self.send_response(404)
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            body = target.read_bytes()
+            ctype = (mimetypes.guess_type(target.name)[0]
+                     or "application/octet-stream")
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            # WASM threads need cross-origin isolation
+            self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+            self.send_header("Cross-Origin-Embedder-Policy",
+                             "require-corp")
+            self.send_header("Cache-Control",
+                             "public, max-age=31536000, immutable")
             self.end_headers()
             self.wfile.write(body)
 
