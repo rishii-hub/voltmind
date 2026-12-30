@@ -252,6 +252,87 @@ Rl out 0 10k
 """
 
 
+def _sallen_key(p):
+    return f"""Sallen-Key low-pass filter
+V1 in 0 DC 0 AC 1
+R1 in n1 {_fmt(p['r'])}
+R2 n1 vp {_fmt(p['r'])}
+C1 n1 out {_fmt(2 * p['c'])}
+C2 vp 0 {_fmt(p['c'])}
+E1 out 0 vp 0 100000
+.ac dec 20 1 1meg
+.print ac vm(out) vp(out)
+.end
+"""
+
+
+def _summing(p):
+    return f"""Summing op-amp amplifier
+V1 in1 0 DC 0 AC 1
+V2 in2 0 DC 0
+Rin1 in1 vm {_fmt(p['rin'])}
+Rin2 in2 vm {_fmt(p['rin'])}
+Rf out vm {_fmt(p['rf'])}
+{_OPAMP}.ac dec 10 1 100k
+.print ac vm(out) vp(out)
+.end
+"""
+
+
+def _differentiator(p):
+    return f"""Op-amp differentiator
+V1 in 0 DC 0 AC 1
+C1 in vm {_fmt(p['c'])}
+Rf out vm {_fmt(p['r'])}
+{_OPAMP}.ac dec 20 1 100k
+.print ac vm(out) vp(out)
+.end
+"""
+
+
+def _schmitt(p):
+    return f"""Non-inverting Schmitt trigger
+V1 in 0 SIN(0 {_fmt(p['vsat'])} 100)
+R1 in vp {_fmt(p['r1'])}
+R2 out vp {_fmt(p['r2'])}
+Bout out 0 V={{{_fmt(p['vsat'])}*tanh(V(vp)*100)}}
+Rl out 0 10k
+.tran 20u 30m 0 20u
+.print tran v(in) v(out)
+.end
+"""
+
+
+def _emitter_follower(p):
+    return f"""Emitter follower
+Vcc vcc 0 DC {_fmt(p['vcc'])}
+V1 in 0 DC 0 AC 1
+C1 in base 10u
+Rb1 vcc base 100k
+Rb2 base 0 100k
+Q1 vcc base emit QN
+Re emit 0 {_fmt(p['re'])}
+C2 emit out 10u
+Rl out 0 10k
+.model QN NPN(IS=1e-14 BF=100 VAF=100)
+.ac dec 10 10 1meg
+.print ac vm(out) vp(out)
+.end
+"""
+
+
+def _hysteresis_width(stdout, p):
+    rows = sim_output.parse_table(stdout)
+    thresholds = []
+    for (x0, vin0, vout0), (x1, vin1, vout1) in zip(rows, rows[1:]):
+        if vout0 == 0 or (vout0 < 0) != (vout1 < 0):
+            if x0 > 0.005:  # skip startup transient
+                thresholds.append(abs(vin1))
+    if len(thresholds) < 2:
+        raise ValueError("no Schmitt switching observed")
+    return 2 * sum(thresholds) / len(thresholds)
+
+
 # ---------------------------------------------------------------- registry
 
 _R = lambda n, d: Param(n, "ohm", d, 1.0, 1e7)          # noqa: E731
@@ -343,6 +424,38 @@ _register(Template(
     lambda out, p: sim_output.oscillation_frequency(
         sim_output.parse_table(out)),
     tolerance=0.15))
+
+_register(Template(
+    "sallen_key_lpf", (_R("r", 10e3), _C("c", 100e-9)),
+    _sallen_key, "fc",
+    lambda p: 1 / (2 * math.pi * p["r"] * p["c"] * math.sqrt(2)),
+    lambda out, p: sim_output.cutoff_frequency(
+        sim_output.parse_table(out), lowpass=True),
+    tolerance=0.1))
+_register(Template(
+    "summing_opamp", (_R("rin", 10e3), _R("rf", 20e3)),
+    _summing, "gain",
+    lambda p: p["rf"] / p["rin"],
+    lambda out, p: _ac_gain_at(out, 10)))
+_register(Template(
+    "opamp_differentiator", (_R("r", 10e3), _C("c", 100e-9)),
+    _differentiator, "gain_at_159hz",
+    lambda p: 2 * math.pi * 159.15 * p["r"] * p["c"],
+    lambda out, p: _ac_gain_at(out, 159.15),
+    tolerance=0.1))
+_register(Template(
+    "schmitt_trigger", (_V("vsat", 10), _R("r1", 10e3), _R("r2", 100e3)),
+    _schmitt, "hysteresis",
+    lambda p: 2 * p["vsat"] * p["r1"] / p["r2"],
+    _hysteresis_width,
+    tolerance=0.2))
+_register(Template(
+    "emitter_follower", (_V("vcc", 12), _R("re", 1e3)),
+    _emitter_follower, "gain",
+    lambda p: (p["re"] * 10e3 / (p["re"] + 10e3)) /
+              (p["re"] * 10e3 / (p["re"] + 10e3) + 25),
+    lambda out, p: _ac_gain_at(out, 10e3),
+    tolerance=0.1))
 
 
 def build_netlist(name: str, raw_params: dict | None = None) -> tuple[str, dict[str, float]]:

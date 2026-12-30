@@ -77,4 +77,27 @@ def design(class_name: str, target: float,
         if rb <= 0:
             raise DesignError(f"555 frequency {target} too high for C=100nF")
         return {"vcc": _known(k, "vcc", 5.0), "ra": ra, "rb": rb, "c": c}
+    if class_name == "sallen_key_lpf":
+        c = 100e-9
+        return {"r": 1 / (2 * math.pi * target * c * math.sqrt(2)),
+                "c": c}
+    if class_name == "summing_opamp":
+        return {"rin": 10e3, "rf": target * 10e3}
+    if class_name == "opamp_differentiator":
+        c = 100e-9
+        return {"r": target / (2 * math.pi * 159.15 * c), "c": c}
+    if class_name == "schmitt_trigger":
+        vsat = _known(k, "vsat", 10.0)
+        if target >= 2 * vsat:
+            raise DesignError("hysteresis must be below 2*vsat")
+        r2 = 100e3
+        return {"vsat": vsat, "r1": target / (2 * vsat) * r2, "r2": r2}
+    if class_name == "emitter_follower":
+        if target >= 1:
+            raise DesignError("emitter follower gain must be below 1")
+        x = 25 * target / (1 - target)  # required Re || 10k
+        if x >= 10e3:
+            raise DesignError(f"gain {target} unreachable into 10k load")
+        return {"vcc": _known(k, "vcc", 12.0),
+                "re": x * 10e3 / (10e3 - x)}
     raise DesignError(f"unknown circuit class {class_name!r}")

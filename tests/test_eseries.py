@@ -32,7 +32,11 @@ def test_snapped_design_still_close():
              ("half_wave_rectifier", 14.3, {"vm": 15}),
              ("full_wave_rectifier", 12.6, {"vm": 14}),
              ("zener_regulator", 9.1, {"vin": 15}),
-             ("astable_555", 1000, {"vcc": 5})]
+             ("astable_555", 1000, {"vcc": 5}),
+             ("sallen_key_lpf", 1000, {}), ("summing_opamp", 2, {}),
+             ("opamp_differentiator", 1, {}),
+             ("schmitt_trigger", 2, {"vsat": 10}),
+             ("emitter_follower", 0.95, {"vcc": 12})]
     for cls, target, knowns in cases:
         params = snap_params(cls, design(cls, target, knowns))
         expected = TEMPLATES[cls].expected(params)

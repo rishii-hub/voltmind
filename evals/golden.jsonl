@@ -9,3 +9,8 @@
 {"id": "g09", "class": "full_wave_rectifier", "prompt": "Design a full-wave bridge rectifier with 14V peak 50Hz input and about 12.6V DC output. Choose load and filter capacitor.", "target": 12.6, "tolerance": 0.15}
 {"id": "g10", "class": "zener_regulator", "prompt": "Design a zener regulator giving 9.1V output from 15V input. Choose the series resistor and load.", "target": 9.1, "tolerance": 0.1}
 {"id": "g11", "class": "astable_555", "prompt": "Design an astable 555 timer on 5V oscillating at about 1kHz. Choose RA, RB and C.", "target": 1000.0, "tolerance": 0.2}
+{"id": "g12", "class": "sallen_key_lpf", "prompt": "Design a Sallen-Key low-pass filter with cutoff frequency 1kHz.", "target": 1000.0, "tolerance": 0.2}
+{"id": "g13", "class": "summing_opamp", "prompt": "Design a two-input summing amplifier with gain 2 per input.", "target": 2.0, "tolerance": 0.15}
+{"id": "g14", "class": "opamp_differentiator", "prompt": "Design an op-amp differentiator with gain 1 at 159Hz.", "target": 1.0, "tolerance": 0.2}
+{"id": "g15", "class": "schmitt_trigger", "prompt": "Design a Schmitt trigger with 2V hysteresis width and 10V saturation.", "target": 2.0, "tolerance": 0.25}
+{"id": "g16", "class": "emitter_follower", "prompt": "Design an emitter follower on 12V with voltage gain about 0.95.", "target": 0.95, "tolerance": 0.1}

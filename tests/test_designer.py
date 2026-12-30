@@ -19,6 +19,11 @@ CASES = [
     ("full_wave_rectifier", 12.6, {"vm": 14}),
     ("zener_regulator", 9.1, {"vin": 15}),
     ("astable_555", 1000.0, {"vcc": 5}),
+    ("sallen_key_lpf", 1000.0, {}),
+    ("summing_opamp", 2.0, {}),
+    ("opamp_differentiator", 1.0, {}),
+    ("schmitt_trigger", 2.0, {"vsat": 10}),
+    ("emitter_follower", 0.95, {"vcc": 12}),
 ]
 
 

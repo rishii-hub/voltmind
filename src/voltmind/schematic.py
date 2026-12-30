@@ -85,6 +85,17 @@ def draw_svg(class_name: str, params: dict[str, float]) -> bytes:
         d += elm.Label().at((0, -2.6)).label(
             f"Vcc {p['vcc']:.3g}V  RA {_r(p['ra'])}  "
             f"RB {_r(p['rb'])}  C {_c(p['c'])}")
+    elif class_name in ("sallen_key_lpf", "summing_opamp",
+                        "opamp_differentiator", "schmitt_trigger",
+                        "emitter_follower"):
+        if class_name == "emitter_follower":
+            d += elm.BjtNpn().label("Q1")
+        else:
+            d += elm.Opamp().label(class_name.replace("_", " "))
+        labels = "  ".join(
+            f"{k} {_r(v) if k.startswith('r') else _c(v) if k == 'c' else format(v, '.3g') + 'V'}"
+            for k, v in p.items())
+        d += elm.Label().at((0, -2.2)).label(labels)
     else:
         raise ValueError(f"no schematic for {class_name!r}")
     return d.get_imagedata("svg")

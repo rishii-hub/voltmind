@@ -11,11 +11,12 @@ EXPECTED_CLASSES = {
     "voltage_divider", "rc_lpf", "rc_hpf", "inverting_opamp",
     "noninverting_opamp", "opamp_integrator", "ce_bjt",
     "half_wave_rectifier", "full_wave_rectifier", "zener_regulator",
-    "astable_555",
+    "astable_555", "sallen_key_lpf", "summing_opamp", "opamp_differentiator",
+    "schmitt_trigger", "emitter_follower",
 }
 
 
-def test_all_11_classes_present():
+def test_all_16_classes_present():
     assert set(TEMPLATES) == EXPECTED_CLASSES
 
 
