@@ -1,0 +1,46 @@
+import json
+
+from voltmind.rag import Chunk, Index
+from voltmind.router import route
+from voltmind.web import prompt_response
+
+
+def test_routes():
+    assert route("Design an RC low-pass filter with cutoff 1kHz").kind \
+        == "design"
+    assert route("What is Thevenin's theorem?").kind == "ask"
+    assert route("How does a zener diode regulate voltage?").kind == "ask"
+    assert route("555 timer 2kHz").kind == "design"
+    assert route("hello").kind == "clarify"
+
+
+class FakeEmbedder:
+    def embed(self, texts):
+        return [[1.0, 0.0] for _ in texts]
+
+
+class FakeReranker:
+    def rerank(self, query, docs):
+        return [1.0] * len(docs)
+
+
+def test_prompt_response_ask_cited():
+    chunk = Chunk("book.pdf", 4,
+                  "The 555 frequency is f equals 1.44 divided by RC.",
+                  [1.0, 0.0])
+    index = Index([chunk])
+    llm = lambda prompt: json.dumps({  # noqa: E731
+        "answer": "f=1.44/RC",
+        "citations": [{"source": 1,
+                       "quote": "The 555 frequency is f equals 1.44"}]})
+    data = prompt_response("What is the 555 frequency formula?", llm,
+                           index=index, embedder=FakeEmbedder(),
+                           reranker=FakeReranker())
+    assert data["kind"] == "ask"
+    assert data["confidence"] == "Cited"
+    assert data["citations"][0]["page"] == 4
+
+
+def test_prompt_response_clarify():
+    data = prompt_response("hello", lambda prompt: "{}")
+    assert data["kind"] == "clarify"

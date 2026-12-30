@@ -19,6 +19,7 @@ from .confidence import label
 from .eseries import bom, eng
 from .ollama_client import OllamaClient
 from .pipeline import solve_design
+from .router import route
 from .templates import TEMPLATES
 
 MODEL = "qwen2.5:3b-instruct-q4_K_M"
@@ -45,19 +46,29 @@ font-size:13px;color:#c9d1d9}
 svg{background:#fff;border-radius:8px;max-width:100%}
 </style></head><body>
 <h1>VoltMind</h1>
-<div class="sub">Offline circuit design, verified by ngspice.
+<div class="sub">Offline circuit design (Verified by ngspice) + textbook Q&amp;A (Cited).
 The local model extracts intent; deterministic code does the math.</div>
 <textarea id="prompt">Design an RC low-pass filter with cutoff frequency 1kHz</textarea>
-<button onclick="go()">Design</button>
+<select id="mode"><option value="auto">Auto</option>
+<option value="design">Design</option><option value="ask">Ask books</option>
+</select>
+<button onclick="go()">Go</button>
 <div id="out"></div>
 <script>
 async function go(){
   const out=document.getElementById('out');
-  out.innerHTML='<div class="card">Designing and simulating...</div>';
-  const r=await fetch('/design',{method:'POST',
+  out.innerHTML='<div class="card">Working (local model)...</div>';
+  const r=await fetch('/prompt',{method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({prompt:document.getElementById('prompt').value})});
+    body:JSON.stringify({prompt:document.getElementById('prompt').value,mode:document.getElementById('mode').value})});
   const d=await r.json();
+  const esc=t=>String(t).replace(/</g,'&lt;');
+  if(d.kind==='ask'||d.kind==='clarify'){
+    const cites=(d.citations||[]).map(c=>'<pre>['+esc(c.doc)+' p.'+c.page
+      +'] verified='+c.verified+'\n'+esc(c.quote)+'</pre>').join('');
+    out.innerHTML='<div class="card"><span class="badge'
+      +(d.confidence==='Cited'?'':' bad')+'">'+d.confidence+'</span> '
+      +'<p>'+esc(d.answer)+'</p>'+cites+'</div>';return;}
   if(!d.passed){out.innerHTML='<div class="card"><span class="badge bad">'
     +'Unverified</span><pre>'+d.attempts.map(a=>'['+a.stage+'] '+a.detail)
     .join('\\n')+'</pre></div>';return;}
@@ -107,7 +118,40 @@ def design_response(prompt: str, llm: Callable[[str], str],
     }
 
 
-def make_handler(llm: Callable[[str], str]):
+def ask_response(prompt: str, llm: Callable[[str], str],
+                 evict_llm=None, index=None, embedder=None,
+                 reranker=None) -> dict:
+    from .study import ask_index
+    result = ask_index(prompt, llm, index=index, embedder=embedder,
+                       reranker=reranker, evict_llm=evict_llm)
+    return {"kind": "ask", "answer": result.answer,
+            "confidence": result.confidence,
+            "citations": result.citations,
+            "sources": [{"doc": h.chunk.doc, "page": h.chunk.page}
+                        for h in result.hits]}
+
+
+def prompt_response(prompt: str, llm: Callable[[str], str],
+                    mode: str = "auto", evict_llm=None, **ask_kwargs) -> dict:
+    if mode == "design":
+        return {"kind": "design", **design_response(prompt, llm)}
+    if mode == "ask":
+        return ask_response(prompt, llm, evict_llm=evict_llm, **ask_kwargs)
+    decision = route(prompt)
+    if decision.kind == "design":
+        return {"kind": "design", "route": decision.reason,
+                **design_response(prompt, llm)}
+    if decision.kind == "ask":
+        return {**ask_response(prompt, llm, evict_llm=evict_llm,
+                               **ask_kwargs),
+                "route": decision.reason}
+    return {"kind": "clarify", "confidence": "Unverified",
+            "answer": "Design a circuit, or ask the books? "
+                      "Add a target (e.g. '1kHz') or phrase it as a "
+                      "question.", "citations": []}
+
+
+def make_handler(llm: Callable[[str], str], evict_llm=None):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):  # quiet
             pass
@@ -125,7 +169,15 @@ def make_handler(llm: Callable[[str], str]):
             try:
                 payload = json.loads(self.rfile.read(length) or b"{}")
                 prompt = str(payload.get("prompt", ""))[:2000]
-                data = design_response(prompt, llm)
+                if self.path == "/ask":
+                    data = ask_response(prompt, llm, evict_llm=evict_llm)
+                elif self.path == "/prompt":
+                    data = prompt_response(
+                        prompt, llm,
+                        mode=str(payload.get("mode", "auto")),
+                        evict_llm=evict_llm)
+                else:
+                    data = design_response(prompt, llm)
             except Exception as exc:  # noqa: BLE001
                 data = {"passed": False, "confidence": "Unverified",
                         "attempts": [{"stage": "sim", "detail": str(exc)}]}
@@ -147,7 +199,9 @@ def main() -> int:
                                num_ctx=4096, num_predict=256
                                ).get("response", "")
 
-    server = ThreadingHTTPServer((HOST, PORT), make_handler(llm))
+    server = ThreadingHTTPServer(
+        (HOST, PORT),
+        make_handler(llm, evict_llm=lambda: client.evict(MODEL)))
     print(f"VoltMind UI: http://{HOST}:{PORT}  (Ctrl-C to stop)")
     try:
         server.serve_forever()
