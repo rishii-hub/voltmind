@@ -305,7 +305,14 @@ def make_handler(llm: Callable[[str], str], evict_llm=None):
             pass
 
         def do_GET(self):
-            if self.path.startswith("/voice"):
+            if self.path == "/voice":
+                # trailing slash so the page's relative wasm/model
+                # fetches resolve under /voice/
+                self.send_response(302)
+                self.send_header("Location", "/voice/")
+                self.end_headers()
+                return
+            if self.path.startswith("/voice/"):
                 return self._voice()
             body = PAGE.encode()
             self.send_response(200)
@@ -316,7 +323,7 @@ def make_handler(llm: Callable[[str], str], evict_llm=None):
 
         def _voice(self):
             root = Path("data/voice").resolve()
-            rel = self.path[len("/voice"):].lstrip("/") or "index.html"
+            rel = self.path[len("/voice/"):] or "index.html"
             target = (root / rel).resolve()
             if root not in target.parents and target != root:
                 self.send_error(403)
