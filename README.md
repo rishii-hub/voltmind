@@ -1,39 +1,108 @@
 # VoltMind
 
-Offline-first ECE/ENI AI workbench: a local quantized LLM
-(Ollama / llama.cpp) wrapped in deterministic tools — unit-aware
-numerical solver, SPICE-as-a-compiler with a fail-closed security
-boundary, and mechanically gated evaluation.
+Offline circuit design and textbook Q&A for ECE/ENI students, built
+for an 8 GB RAM laptop with a 4 GB VRAM GPU. A local 3B model extracts
+intent; deterministic code does the math, and every answer carries a
+confidence label it has to earn:
 
-Target hardware baseline: HP Victus, Ryzen 5 5600H, RTX 3050 Laptop
-(**4 GB VRAM**), **8 GB RAM**, Windows 11. Models load sequentially
-with explicit eviction; nothing neural is co-resident.
+- **Verified** — the circuit was simulated in ngspice with purchasable
+  E-series parts and measured against the target
+- **Cited** — the answer quotes your textbook verbatim, checked
+  character-for-character against the page it cites
+- **Unverified** — everything else, said plainly
 
-See `PLAN.md` for build sequence, `AGENTS.md` for guardrails, and
-`MILESTONES.md` for the full spec and gate definitions.
+No cloud APIs. Nothing leaves the machine.
 
-## Gate status
+![Design mode](docs/design.png)
 
-| Gate | Name | Status |
-| :--- | :--- | :--- |
-| 0 | Sequential loader + parser memory | **PASS on target hardware 2026-12-30** — 5/5 LLM cycles (peak VRAM 2430 MiB, 100% GPU offload), 5 full LLM→embeddings→reranker cycles (embeddings ~1.4s/650 MiB RSS, reranker ~0.3s/630 MiB, /api/ps empty at every handoff), 10-page PDF in 5 child batches (child peak RSS ~55 MiB) |
-| 3 | `SymPy`/`Pint` solver | **PASS on target hardware 2026-12-30** (60 tests) |
-| 4a | Sanitizer & IR linter | **PASS on target hardware 2026-12-30** (ngspice-47, argv -b -n asserted, valid deck simulated) |
-| 5 | SPICE repair loop (11 classes, `pass@4 >= 8/11`) | **PASS 2026-12-30: pass@1 11/11, pass@4 11/11** (prompts gave component values; spec-only prompts are Gate 6) |
-| 6 | Golden eval suite (JSONL in git) | **PASS 2026-12-30: pass@1 11/11, pass@4 11/11, injection 5/5** (after deterministic designer fix; LLM-only design scored 1/11) |
-| 1–2 | Router + textbook RAG | v1.1 |
-| 4b | Prompt-injection screen | With Gate 5/6 evals |
-| 7 | Circuit Reader | v2 at earliest, after Gate 6 |
+## What it does
 
-## Develop
+**Design** — describe a circuit with a numeric target ("Design an
+astable 555 timer at 2kHz on 5V"). VoltMind identifies the class,
+computes component values with inverse-design formulas, snaps them to
+E24/E12 parts you can buy, simulates the exact deck in ngspice, and
+shows the measured result, a step-by-step worked solution, a wired
+schematic, a bill of materials, and the SPICE netlist. 16 classes:
+voltage divider, RC low/high-pass, Sallen-Key, inverting /
+non-inverting / summing op-amp, integrator, differentiator, Schmitt
+trigger, common-emitter, emitter follower, half/full-wave rectifier,
+zener regulator, astable 555.
 
-Python 3.12 (pinned for wheel safety on Windows):
+**Ask** — index your textbook PDFs once, then ask questions. Retrieval
+is hybrid BM25 + dense embeddings with a cross-encoder reranker for
+weak matches; the model answers only from retrieved passages, and the
+answer is labeled Cited only if its quote verifies verbatim against
+the cited page. Questions the books don't cover get an honest
+"Not in the indexed text."
+
+Both modes have a **step-by-step / just-the-answer** toggle.
+
+![Ask mode](docs/ask.png)
+
+## Why deterministic
+
+A 3B Q4 model is good at intent extraction and narration, and bad at
+design arithmetic. Measured on this repo's golden suite: letting the
+model choose component values scored pass@4 **1/11**; moving the
+arithmetic into code (model extracts `{class, target, knowns}`,
+formulas design, ngspice verifies) scored **16/16**. The same rule
+applies to citations (verbatim substring checks, not trust), safety
+(fail-closed netlist sanitizer + topology linter before ngspice ever
+runs), and memory (LLM, embeddings, and reranker load sequentially
+with explicit eviction — never co-resident on 8 GB).
+
+## Quick start
+
+Prerequisites: Python 3.12 via [uv](https://docs.astral.sh/uv/),
+[Ollama](https://ollama.com), and
+[ngspice](https://ngspice.sourceforge.io) (Windows: extract the
+official zip to `C:\Spice64`, or set `VOLTMIND_NGSPICE`). On Windows,
+install the Microsoft VC++ 2015–2022 redistributable if ONNX/PyMuPDF
+DLLs fail to load.
 
 ```bash
-uv sync --python 3.12
-uv run --python 3.12 pytest
-uv run --python 3.12 python scripts/probe_env.py
+ollama pull qwen2.5:3b-instruct-q4_K_M
+uv sync --python 3.12 --extra rag --extra ui
+uv run --python 3.12 --extra rag --extra ui python -m voltmind.web
+# open http://127.0.0.1:8765
 ```
 
-Gate 0 step 1 pass condition: `pytest` green, and `probe_env.py` on
-the target machine reports ~8 GiB RAM and ~4096 MiB VRAM.
+Index textbooks (PDFs stay local, gitignored):
+
+```bash
+uv run --python 3.12 --extra rag python scripts/index_books.py books/your-book.pdf
+uv run --python 3.12 --extra rag python scripts/ask.py "What is Thevenin's theorem?"
+```
+
+## Verification
+
+Every claim above is gated by a mechanical check, run on the target
+hardware (HP Victus, Ryzen 5 5600H, RTX 3050 Laptop 4 GB, 8 GB RAM):
+
+| Gate | What | Result |
+| :--- | :--- | :--- |
+| 0 | Sequential LLM/embeddings/reranker loading, out-of-process PDF ingest | PASS — peak VRAM 2.4 GiB, eviction verified via `/api/ps` |
+| 1–2 | Textbook RAG, verbatim citation verification | PASS — real books, 3,114 chunks, Cited answers |
+| 3 | Unit-aware solver (Pint/SymPy) | PASS |
+| 4a | Netlist sanitizer + topology linter, ngspice `-b -n` asserted on the child process | PASS — attack corpus blocked pre-spawn |
+| 4b | Prompt-injection screen | PASS — 5/5 blocked |
+| 5 | Template compiler, 11 classes | PASS — pass@1 11/11 |
+| 6 | Golden spec-only evals, provenance in `results/gate6_runs.jsonl` | PASS — pass@1 16/16, injection 5/5 |
+
+```bash
+uv run --python 3.12 --extra rag --extra ui pytest -q        # 213 tests
+uv run --python 3.12 --extra rag --extra ui python scripts/gate6_eval.py
+uv run --python 3.12 python scripts/extreme_test.py          # fuzz/edge harness
+```
+
+## Design notes
+
+- `AGENTS.md` — guardrails and the core thesis
+- `PLAN.md` — build sequence (v1 design path, v1.1 RAG, v2 Circuit Reader)
+- `MILESTONES.md` — full spec and gate definitions
+- UI direction follows [unslop](https://github.com/heydamir/unslop)
+  by Damir Sokolovsky (CC BY 4.0)
+
+## License
+
+MIT — see `LICENSE`.
