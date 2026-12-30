@@ -23,6 +23,8 @@ FILES = {
     "web/tinyasr-mt-relaxed.wasm": "tinyasr-mt-relaxed.wasm",
     "models/en-ru-uk.tzf.gz": "models/en-ru-uk.tzf.gz",
     "models/hi-mr-ur.tzf.gz": "models/hi-mr-ur.tzf.gz",
+    "models/silero_vad.onnx.gz": "models/silero_vad.onnx.gz",
+    "models/tinylid.bin.gz": "models/tinylid.bin.gz",
     "LICENSE": "LICENSE-tinyasr",
 }
 
