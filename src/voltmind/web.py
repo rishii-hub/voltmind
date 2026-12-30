@@ -26,61 +26,155 @@ MODEL = "qwen2.5:3b-instruct-q4_K_M"
 HOST, PORT = "127.0.0.1", 8765
 
 PAGE = """<!doctype html>
-<html><head><meta charset="utf-8"><title>VoltMind</title>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoltMind</title>
 <style>
-body{font-family:system-ui,sans-serif;max-width:820px;margin:40px auto;
-padding:0 16px;background:#0f1115;color:#e6e6e6}
-h1{font-size:22px} .sub{color:#9aa3b2;margin-bottom:20px}
-textarea{width:100%;height:70px;background:#171a21;color:#e6e6e6;
-border:1px solid #2a2f3a;border-radius:8px;padding:10px;font-size:15px}
-button{margin-top:10px;padding:9px 22px;border:0;border-radius:8px;
-background:#f5a623;color:#111;font-weight:600;cursor:pointer}
-.card{background:#171a21;border:1px solid #2a2f3a;border-radius:10px;
-padding:16px;margin-top:18px}
-.badge{display:inline-block;padding:2px 10px;border-radius:20px;
-background:#14532d;color:#86efac;font-size:13px;font-weight:600}
-.badge.bad{background:#5b1a1a;color:#fca5a5}
-table{border-collapse:collapse} td{padding:3px 18px 3px 0}
-pre{background:#0b0d10;padding:12px;border-radius:8px;overflow:auto;
-font-size:13px;color:#c9d1d9}
-svg{background:#fff;border-radius:8px;max-width:100%}
+:root{--bg:#141415;--card:#19191b;--raised:#232325;--text:#ededed;
+--secondary:#a1a1a6;--muted:#85858b;--hairline:rgba(237,237,237,.08);
+--accent:#e8a33d;--good:#4cc38a;--bad:#e5484d;--cite:#7aa7d9}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+max-width:840px;margin:0 auto;padding:48px 24px 64px;background:var(--bg);
+color:var(--text);line-height:1.55;font-size:15px}
+.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace}
+header{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+h1{font-size:20px;font-weight:500;margin:0}
+h1 .dot{color:var(--accent)}
+.meta{color:var(--muted);font-size:13px}
+.sub{color:var(--secondary);margin:12px 0 24px;max-width:36rem}
+textarea{width:100%;min-height:80px;background:var(--card);color:var(--text);
+border:1px solid var(--hairline);border-radius:12px;padding:16px;
+font-size:16px;font-family:inherit;resize:vertical;line-height:1.5}
+textarea:focus{outline:none;border-color:var(--muted)}
+.row{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}
+select{background:var(--raised);color:var(--text);
+border:1px solid var(--hairline);border-radius:8px;padding:0 12px;
+height:40px;font-size:14px;font-family:inherit}
+button.primary{height:40px;padding:0 24px;border:0;border-radius:8px;
+background:#ededed;color:#141415;font-weight:500;font-size:14px;
+font-family:inherit;cursor:pointer;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+button.primary:disabled{opacity:.5;cursor:wait}
+.keycap{font-family:ui-monospace,Consolas,monospace;font-size:12px;
+color:var(--muted);border:1px solid var(--hairline);border-radius:4px;
+padding:2px 6px;background:var(--card)}
+.examples{margin-top:20px;display:flex;flex-direction:column;gap:4px}
+.examples button{background:none;border:0;color:var(--secondary);
+text-align:left;font-size:14px;font-family:inherit;padding:6px 0;
+cursor:pointer}
+.examples button:hover{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--hairline);
+border-radius:16px;padding:24px;margin-top:24px}
+.status{font-family:ui-monospace,Consolas,monospace;font-size:13px;
+color:var(--secondary)}
+.status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;
+margin-right:8px;background:var(--good)}
+.status.cited .dot{background:var(--cite)}
+.status.bad .dot{background:var(--bad)}
+.figure{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;
+font-size:32px;font-weight:500;margin:16px 0 4px;
+font-variant-numeric:tabular-nums}
+.figure .unit{font-size:16px;color:var(--secondary)}
+.caption{color:var(--muted);font-size:13px}
+table{border-collapse:collapse;margin:16px 0;
+font-variant-numeric:tabular-nums;min-width:280px}
+td{padding:8px 32px 8px 0;border-bottom:1px solid var(--hairline)}
+td:first-child{color:var(--secondary);
+font-family:ui-monospace,Consolas,monospace;font-size:13px}
+h3{font-size:14px;font-weight:500;color:var(--secondary);
+margin:24px 0 8px}
+pre{background:#0f0f10;border:1px solid var(--hairline);padding:16px;
+border-radius:8px;overflow:auto;font-size:13px;color:var(--secondary);
+line-height:1.6;font-family:ui-monospace,Consolas,monospace}
+.svgwrap{background:#f7f4ee;border-radius:8px;padding:24px;text-align:center}
+.svgwrap svg{max-width:100%;height:auto}
+.answer{font-size:16px;margin:16px 0}
+.cite{border-left:2px solid var(--cite);padding:4px 0 4px 16px;margin:16px 0}
+.cite .src{font-size:13px;color:var(--cite);
+font-family:ui-monospace,Consolas,monospace}
+.cite .quote{color:var(--secondary);margin-top:4px}
+details{margin-top:20px}
+summary{cursor:pointer;color:var(--muted);font-size:13px}
+.working{color:var(--secondary)}
+.working .dot{display:inline-block;width:8px;height:8px;border-radius:50%;
+background:var(--accent);margin-right:8px;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
 </style></head><body>
-<h1>VoltMind</h1>
-<div class="sub">Offline circuit design (Verified by ngspice) + textbook Q&amp;A (Cited).
-The local model extracts intent; deterministic code does the math.</div>
+<header><h1>VoltMind<span class="dot">.</span></h1>
+<span class="meta mono">16 circuit classes · offline · ngspice-verified</span>
+</header>
+<p class="sub">Design a circuit and get values measured by simulation, or
+ask your textbooks and get an answer cited to the page. The model extracts
+intent, deterministic code does the math.</p>
 <textarea id="prompt">Design an RC low-pass filter with cutoff frequency 1kHz</textarea>
+<div class="row">
 <select id="mode"><option value="auto">Auto</option>
 <option value="design">Design</option><option value="ask">Ask books</option>
 </select>
-<button onclick="go()">Go</button>
+<button class="primary" id="go" onclick="go()">Run</button>
+<span class="keycap">Ctrl + Enter</span>
+</div>
+<div class="examples">
+<button onclick="ex(this)">Design an astable 555 timer at 2kHz on 5V</button>
+<button onclick="ex(this)">Design a Schmitt trigger with 2V hysteresis and 10V saturation</button>
+<button onclick="ex(this)">How does a zener diode regulate voltage?</button>
+<button onclick="ex(this)">What is Thevenin's theorem?</button>
+</div>
 <div id="out"></div>
 <script>
+function ex(el){document.getElementById('prompt').value=el.textContent;go();}
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const pretty=t=>esc(t).replace(/kohm/g,'kΩ').replace(/Mohm/g,'MΩ')
+  .replace(/ohm/g,'Ω').replace(/uF/g,'µF');
 async function go(){
   const out=document.getElementById('out');
-  out.innerHTML='<div class="card">Working (local model)...</div>';
+  const btn=document.getElementById('go');
+  btn.disabled=true;
+  out.innerHTML='<div class="card working"><span class="dot"></span>'
+    +'Working locally. Design takes seconds, book answers reload models and take about 30 seconds.</div>';
+  try{
   const r=await fetch('/prompt',{method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({prompt:document.getElementById('prompt').value,mode:document.getElementById('mode').value})});
+    body:JSON.stringify({prompt:document.getElementById('prompt').value,
+      mode:document.getElementById('mode').value})});
   const d=await r.json();
-  const esc=t=>String(t).replace(/</g,'&lt;');
   if(d.kind==='ask'||d.kind==='clarify'){
-    const cites=(d.citations||[]).map(c=>'<pre>['+esc(c.doc)+' p.'+c.page
-      +'] verified='+c.verified+'\\n'+esc(c.quote)+'</pre>').join('');
-    out.innerHTML='<div class="card"><span class="badge'
-      +(d.confidence==='Cited'?'':' bad')+'">'+d.confidence+'</span> '
-      +'<p>'+esc(d.answer)+'</p>'+cites+'</div>';return;}
-  if(!d.passed){out.innerHTML='<div class="card"><span class="badge bad">'
-    +'Unverified</span><pre>'+d.attempts.map(a=>'['+a.stage+'] '+a.detail)
-    .join('\\n')+'</pre></div>';return;}
+    const cites=(d.citations||[]).map(c=>'<div class="cite"><div class="src">'
+      +esc(c.doc)+' · p.'+c.page+' · '+(c.verified?'quote verified':'quote not verified')
+      +'</div><div class="quote">'+esc(c.quote)+'</div></div>').join('');
+    out.innerHTML='<div class="card"><div class="status'
+      +(d.confidence==='Cited'?' cited':' bad')+'"><span class="dot"></span>'
+      +d.confidence+'</div><p class="answer">'+esc(d.answer)+'</p>'
+      +cites+'</div>';return;}
+  if(!d.passed){out.innerHTML='<div class="card"><div class="status bad">'
+    +'<span class="dot"></span>Unverified</div><pre>'
+    +esc(d.attempts.map(a=>'['+a.stage+'] '+a.detail).join('\\n'))
+    +'</pre></div>';return;}
   const rows=Object.entries(d.params_display).map(([k,v])=>
-    '<tr><td>'+k+'</td><td>'+v+'</td></tr>').join('');
-  out.innerHTML='<div class="card"><span class="badge">'+d.confidence
-    +'</span> <b>'+d.class+'</b> &nbsp; '+d.metric+' = '
-    +Number(d.measured).toPrecision(6)+'<table>'+rows+'</table>'
-    +'<b>BOM</b><pre>'+d.bom.join('\\n')+'</pre>'
-    +(d.svg||'')+'<pre>'+d.deck.replace(/</g,'&lt;')+'</pre></div>';
+    '<tr><td>'+esc(k)+'</td><td>'+pretty(v)+'</td></tr>').join('');
+  const metric=d.metric.replace(/_/g,' ');
+  out.innerHTML='<div class="card"><div class="status"><span class="dot">'
+    +'</span>Verified · '+esc(d.class.replace(/_/g,' '))+'</div>'
+    +'<div class="figure">'+esc(metric)+' '
+    +Number(d.measured).toPrecision(5)+'</div>'
+    +'<div class="caption">Measured by ngspice with purchasable E-series parts</div>'
+    +'<table>'+rows+'</table>'
+    +'<h3>Bill of materials</h3><pre>'+pretty(d.bom.join('\\n'))+'</pre>'
+    +(d.svg?'<h3>Schematic</h3><div class="svgwrap">'+d.svg+'</div>':'')
+    +'<details><summary>SPICE netlist</summary><pre>'
+    +esc(d.deck)+'</pre></details></div>';
+  }catch(e){
+    out.innerHTML='<div class="card"><div class="status bad">'
+      +'<span class="dot"></span>Error</div><p class="answer">'
+      +esc(e.message)+'</p></div>';
+  }finally{btn.disabled=false;}
 }
+document.getElementById('prompt').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))go();});
 </script></body></html>"""
+
+
 
 
 def design_response(prompt: str, llm: Callable[[str], str],
