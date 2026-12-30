@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-volume="quiet">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,77 +10,54 @@
   --bg:#141415; --card:#19191b; --raised:#232325;
   --text:#ededed; --secondary:#a1a1a6; --muted:#85858b;
   --hairline:rgba(255,255,255,.08); --accent:#e8a33d;
-  --green:#4cc38a; --blue:#6cb2e8;
+  --green:#4cc38a; --blue:#6cb2e8; --red:#e5484d;
+  --ease:cubic-bezier(.22,.61,.36,1);
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);
-  font:16px/1.6 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  font:16px/1.65 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   -webkit-font-smoothing:antialiased}
-.wrap{max-width:880px;margin:0 auto;padding:0 24px}
-header{padding:28px 0;display:flex;justify-content:space-between;align-items:center}
+.wrap{max-width:960px;margin:0 auto;padding:0 24px}
+header{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
 .logo{font-weight:500;font-size:17px}
 .logo .dot{display:inline-block;width:8px;height:8px;border-radius:50%;
   background:var(--accent);margin-right:8px}
-nav a{color:var(--secondary);text-decoration:none;margin-left:20px;font-size:14px}
+nav a{color:var(--secondary);text-decoration:none;margin-left:22px;font-size:14px;
+  transition:color .15s var(--ease)}
 nav a:hover{color:var(--text)}
-.hero{padding:56px 0 40px}
-.hero h1{font-size:40px;line-height:1.15;font-weight:500;margin:0 0 16px;max-width:640px}
-.hero p{color:var(--secondary);font-size:18px;max-width:600px;margin:0 0 28px}
-.cta{display:flex;gap:12px;flex-wrap:wrap}
-.btn{display:inline-block;padding:11px 20px;border-radius:9px;text-decoration:none;
-  font-weight:500;font-size:15px}
-.btn.primary{background:#f2f2f2;color:#141415}
-.btn.ghost{border:1px solid var(--hairline);color:var(--text)}
-.meta{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;
-  font-size:13px;color:var(--muted);margin-top:20px}
-section{padding:36px 0;border-top:1px solid var(--hairline)}
-h2{font-size:24px;font-weight:500;margin:0 0 12px}
-section p{color:var(--secondary);max-width:640px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:20px}
-.card{background:var(--card);border:1px solid var(--hairline);border-radius:14px;padding:22px}
-.card h3{margin:0 0 8px;font-size:16px;font-weight:500}
-.card p{margin:0;font-size:14px}
-.tag{font-family:ui-monospace,Consolas,monospace;font-size:12px;margin-bottom:10px}
-.tag .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
-.green{color:var(--green)} .green .dot{background:var(--green)}
-.blue{color:var(--blue)} .blue .dot{background:var(--blue)}
-img.shot{width:100%;border:1px solid var(--hairline);border-radius:14px;margin-top:20px}
-.numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-top:20px}
-.num .v{font-family:ui-monospace,Consolas,monospace;font-size:30px;font-variant-numeric:tabular-nums}
-.num .k{color:var(--muted);font-size:13px}
-pre{background:var(--card);border:1px solid var(--hairline);border-radius:12px;
-  padding:18px;overflow-x:auto;font-size:13.5px;line-height:1.7}
-code{font-family:ui-monospace,Consolas,monospace}
-footer{padding:32px 0 48px;border-top:1px solid var(--hairline);
-  color:var(--muted);font-size:13px}
-footer a{color:var(--secondary)}
-@media(max-width:560px){.hero h1{font-size:30px}}
 
-/* v2 polish */
-body{background:
-  radial-gradient(900px 480px at 50% -10%, rgba(232,163,61,.09), transparent 60%),
-  radial-gradient(700px 420px at 90% 30%, rgba(108,178,232,.05), transparent 55%),
-  var(--bg)}
-header{position:sticky;top:0;z-index:10;backdrop-filter:blur(10px);
-  background:rgba(20,20,21,.82);border-bottom:1px solid var(--hairline);
-  margin:0 -24px;padding:16px 24px}
-.hero{text-align:center;padding:72px 0 48px}
-.hero h1{font-size:clamp(34px,5.4vw,58px);line-height:1.06;letter-spacing:-.02em;
-  margin:18px auto 18px;max-width:760px}
+/* hero: the bench. Graph paper, one trace, the product below it. */
+.hero{position:relative;padding:64px 0 0;overflow:hidden}
+.hero .grid-bg{position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);
+          mask-image:linear-gradient(180deg,#000 55%,transparent)}
+.hero .inner{position:relative}
+.hero h1{font-size:clamp(36px,5.6vw,60px);line-height:1.05;letter-spacing:-.022em;
+  font-weight:550;margin:0 0 20px;max-width:700px}
 .hero h1 .amber{color:var(--accent)}
-.hero p{margin:0 auto 30px}
-.cta{justify-content:center}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--hairline);
-  border-radius:999px;padding:5px 14px;font-family:ui-monospace,Consolas,monospace;
-  font-size:12px;color:var(--secondary)}
-.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--green);
-  animation:pulse 2s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-.btn{transition:transform .15s ease,background .15s ease}
-.btn:hover{transform:translateY(-1px)}
-.btn.primary{box-shadow:0 8px 24px rgba(242,242,242,.12)}
-.frame{margin-top:44px;border:1px solid var(--hairline);border-radius:16px;
-  overflow:hidden;background:var(--card);
+.hero p.lede{color:var(--secondary);font-size:18.5px;max-width:580px;margin:0 0 30px}
+.cta{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.btn{display:inline-block;padding:12px 22px;border-radius:9px;text-decoration:none;
+  font-weight:500;font-size:15px;background:#f2f2f2;color:#141415;
+  transition:background .15s var(--ease)}
+.btn:hover{background:#fff}
+.textlink{color:var(--text);text-decoration:none;font-size:15px;
+  border-bottom:1px solid var(--hairline);padding-bottom:2px;
+  transition:border-color .15s var(--ease)}
+.textlink:hover{border-color:var(--accent)}
+.trace{display:block;width:100%;height:74px;margin:38px 0 6px}
+.trace path{fill:none;stroke:var(--accent);stroke-width:2;
+  stroke-dasharray:1600;stroke-dashoffset:1600;
+  animation:draw 2.6s var(--ease) .3s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.trace-note{font-family:ui-monospace,Consolas,monospace;font-size:12px;
+  color:var(--muted);margin:0 0 34px}
+.frame{border:1px solid var(--hairline);border-radius:16px;overflow:hidden;
+  background:var(--card);
   box-shadow:0 24px 48px -12px rgba(0,0,0,.55),0 4px 12px rgba(0,0,0,.3)}
 .frame .bar{display:flex;gap:7px;align-items:center;padding:11px 16px;
   border-bottom:1px solid var(--hairline)}
@@ -89,12 +66,50 @@ header{position:sticky;top:0;z-index:10;backdrop-filter:blur(10px);
 .frame .bar span{margin-left:10px;font-family:ui-monospace,Consolas,monospace;
   font-size:12px;color:var(--muted)}
 .frame img{display:block;width:100%}
-.card{transition:transform .18s ease,border-color .18s ease}
-.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.16)}
-.reveal{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
-.reveal.in{opacity:1;transform:none}
-@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none}
-  .eyebrow .dot{animation:none}}
+
+section{padding:72px 0 8px}
+h2{font-size:clamp(26px,3.4vw,34px);font-weight:550;letter-spacing:-.015em;
+  margin:0 0 14px;max-width:640px}
+section>p{color:var(--secondary);max-width:620px;margin:0 0 8px}
+
+/* evidence rows, not cards */
+.rows{margin-top:30px;border-top:1px solid var(--hairline)}
+.row{display:grid;grid-template-columns:170px 1fr;gap:28px;
+  padding:26px 0;border-bottom:1px solid var(--hairline)}
+.row .tag{font-family:ui-monospace,Consolas,monospace;font-size:13px;padding-top:3px}
+.row .tag .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.tag.g{color:var(--green)} .tag.g .dot{background:var(--green)}
+.tag.b{color:var(--blue)} .tag.b .dot{background:var(--blue)}
+.tag.r{color:var(--red)} .tag.r .dot{background:var(--red)}
+.row h3{margin:0 0 6px;font-size:17px;font-weight:550}
+.row p{margin:0;color:var(--secondary);max-width:560px}
+img.shot{width:100%;border:1px solid var(--hairline);border-radius:16px;margin-top:34px}
+
+/* the one number scene */
+.score{display:flex;align-items:baseline;gap:26px;flex-wrap:wrap;margin:34px 0 10px}
+.score .from{font-family:ui-monospace,Consolas,monospace;font-size:clamp(40px,6vw,64px);
+  color:var(--muted);text-decoration:line-through;text-decoration-thickness:2px;
+  text-decoration-color:var(--red)}
+.score .arrow{color:var(--muted);font-size:28px}
+.score .to{font-family:ui-monospace,Consolas,monospace;font-size:clamp(56px,9vw,96px);
+  color:var(--accent);line-height:1;font-variant-numeric:tabular-nums}
+.score-cap{color:var(--secondary);max-width:620px}
+
+pre{background:var(--card);border:1px solid var(--hairline);border-radius:12px;
+  padding:20px;overflow-x:auto;font-size:13.5px;line-height:1.75;margin-top:26px}
+code{font-family:ui-monospace,Consolas,monospace}
+footer{margin-top:80px;padding:30px 0 52px;border-top:1px solid var(--hairline);
+  color:var(--muted);font-size:13.5px;display:flex;justify-content:space-between;
+  gap:20px;flex-wrap:wrap}
+footer a{color:var(--secondary)}
+@media(max-width:640px){
+  .row{grid-template-columns:1fr;gap:8px}
+  nav a{margin-left:14px}
+  .hero{padding-top:44px}
+}
+@media(prefers-reduced-motion:reduce){
+  .trace path{animation:none;stroke-dashoffset:0}
+}
 </style>
 </head>
 <body>
@@ -102,89 +117,96 @@ header{position:sticky;top:0;z-index:10;backdrop-filter:blur(10px);
 <header>
   <div class="logo"><span class="dot"></span>VoltMind</div>
   <nav>
-    <a href="#how">How it works</a>
-    <a href="#numbers">Numbers</a>
+    <a href="#evidence">Evidence</a>
+    <a href="#why">Why deterministic</a>
     <a href="https://github.com/rishii-hub/voltmind">GitHub</a>
   </nav>
 </header>
 
 <div class="hero">
-  <span class="eyebrow"><span class="dot"></span>offline · verified · open source</span>
-  <h1>Electronics answers you can <span class="amber">check</span>, on the laptop you already own</h1>
-  <p>VoltMind designs circuits and verifies them in ngspice simulation, and answers
-  textbook questions with verbatim citations. Fully offline. No account, no cloud,
-  no invented numbers.</p>
-  <div class="cta">
-    <a class="btn primary" href="https://github.com/rishii-hub/voltmind">Get it on GitHub</a>
-    <a class="btn ghost" href="#how">See how it works</a>
-  </div>
-  <div class="meta">runs on 8 GB RAM · 4 GB VRAM · Windows · MIT licensed</div>
-  <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>127.0.0.1:8765 — VoltMind</span></div>
-    <img src="design.png" alt="VoltMind design result: verified 555 timer with schematic, component values and worked solution">
+  <div class="grid-bg"></div>
+  <div class="inner">
+    <h1>Electronics answers you can <span class="amber">check</span>, on the laptop you already own</h1>
+    <p class="lede">VoltMind designs circuits and verifies them in ngspice simulation,
+    and answers textbook questions with verbatim citations. Fully offline on an
+    8 GB laptop. No account, no cloud, no invented numbers.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/rishii-hub/voltmind">Get it on GitHub</a>
+      <a class="textlink" href="#evidence">See the evidence labels</a>
+    </div>
+    <svg class="trace" viewBox="0 0 960 74" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,58 L120,58 L120,16 L240,16 L240,58 L360,58 L360,16 L480,16 L480,58 L600,58 L600,16 L720,16 L720,58 L840,58 L840,16 L960,16"/>
+    </svg>
+    <p class="trace-note">555 astable output, designed and measured in simulation: 1004.7 Hz against a 1 kHz target</p>
+    <div class="frame" data-subject>
+      <div class="bar"><i></i><i></i><i></i><span>127.0.0.1:8765</span></div>
+      <img src="design.png" alt="VoltMind design result: verified 555 timer with schematic, E-series component values, BOM and worked solution">
+    </div>
   </div>
 </div>
 
-<section class="reveal">
+<section id="evidence">
   <h2>Every answer carries its evidence</h2>
   <p>A small local model is good at understanding what you asked and bad at design
-  arithmetic. VoltMind lets it do the first job and gives the second to deterministic
-  code, then labels the result by what actually checked it.</p>
-  <div class="grid">
-    <div class="card">
-      <div class="tag green"><span class="dot"></span>Verified</div>
-      <h3>Simulated before it is shown</h3>
-      <p>16 circuit classes — filters, op-amp stages, 555 timers, rectifiers, BJT
-      amplifiers. Component values are snapped to E-series parts you can buy, then
-      simulated in ngspice. The number you see is the measured one.</p>
+  arithmetic. VoltMind lets it do the first job, gives the second to deterministic
+  code, and labels the result by what actually checked it.</p>
+  <div class="rows">
+    <div class="row">
+      <div class="tag g"><span class="dot"></span>Verified</div>
+      <div>
+        <h3>Simulated before it is shown</h3>
+        <p>16 circuit classes: filters, op-amp stages, 555 timers, rectifiers, BJT
+        amplifiers. Values are snapped to E-series parts you can buy, then simulated
+        in ngspice. The number you see is the measured one, with a wired schematic,
+        a bill of materials, and a worked solution.</p>
+      </div>
     </div>
-    <div class="card">
-      <div class="tag blue"><span class="dot"></span>Cited</div>
-      <h3>Quoted from your textbook</h3>
-      <p>Index your own PDFs once. Answers quote the exact sentence and page, and the
-      quote is machine-checked against the book before it is shown. If it is not in
-      the text, VoltMind says so.</p>
+    <div class="row">
+      <div class="tag b"><span class="dot"></span>Cited</div>
+      <div>
+        <h3>Quoted from your textbook</h3>
+        <p>Index your own PDFs once: 3,114 chunks from two books took four minutes.
+        Answers quote the exact sentence and page, machine-checked against the book
+        before display, back in about five seconds. If it is not in the text,
+        VoltMind says so instead of inventing it.</p>
+      </div>
     </div>
-    <div class="card">
-      <div class="tag"><span class="dot" style="background:#e5484d"></span><span style="color:#e5484d">Unverified</span></div>
-      <h3>Honest when it cannot check</h3>
-      <p>No simulation, no citation, no label upgrade. Worked solutions show the
-      formula, the substitution, and the simulated result side by side — step by
-      step, or just the answer.</p>
+    <div class="row">
+      <div class="tag r"><span class="dot"></span>Unverified</div>
+      <div>
+        <h3>Honest when it cannot check</h3>
+        <p>No simulation and no citation means no label upgrade. A design prompt with
+        no numeric target is refused rather than hallucinated into a spec, and
+        prompt-injection fixtures are blocked before the model ever sees them.</p>
+      </div>
     </div>
   </div>
-  <img class="shot" src="ask.png" alt="VoltMind textbook answer with a verified citation">
+  <img class="shot" src="ask.png" alt="VoltMind textbook answer with a verified citation to page 150">
 </section>
 
-<section id="how">
+<section id="why">
   <h2>Why deterministic</h2>
-  <p>We measured it. Letting the 3B model choose component values scored
-  <strong>1 of 11</strong> on spec-only design prompts. Moving design math into
-  deterministic inverse-design code — model extracts intent, code designs, ngspice
-  verifies — scored <strong>16 of 16</strong>, with prompt-injection fixtures blocked
-  5 of 5 before the model ever sees them. Every eval run is recorded in the repo
-  with model digest, seed, and latency.</p>
-  <p>The SPICE boundary is treated as hostile: a fail-closed sanitizer and topology
-  linter run before any simulation, ngspice always runs isolated with a hard
-  timeout, and security failures halt instead of retrying.</p>
-</section>
-
-<section id="numbers">
-  <h2>Measured on the target machine</h2>
-  <div class="numbers">
-    <div class="num"><div class="v">16/16</div><div class="k">golden design evals, pass@1</div></div>
-    <div class="num"><div class="v">5/5</div><div class="k">injection fixtures blocked</div></div>
-    <div class="num"><div class="v">213</div><div class="k">tests, plus a fuzz harness</div></div>
-    <div class="num"><div class="v">~5s</div><div class="k">textbook answer, cited</div></div>
-    <div class="num"><div class="v">3,114</div><div class="k">chunks indexed from 2 books</div></div>
-    <div class="num"><div class="v">8 GB</div><div class="k">RAM, models loaded one at a time</div></div>
+  <p>We measured the alternative. Letting the 3B model choose component values on
+  spec-only design prompts, then repairing its mistakes in a loop:</p>
+  <div class="score">
+    <span class="from">1/11</span>
+    <span class="arrow">&rarr;</span>
+    <span class="to">16/16</span>
   </div>
+  <p class="score-cap">Moving design math into deterministic inverse-design code —
+  model extracts intent, code designs, ngspice verifies — took the golden eval suite
+  from 1 of 11 to 16 of 16 at pass@1, injection fixtures blocked 5 of 5. Every run
+  is recorded in the repo with model digest, seed, latency, and peak memory.
+  213 tests and a fuzz harness guard the boundary: a fail-closed sanitizer and
+  topology linter run before any simulation, ngspice always runs isolated with a
+  hard timeout, and security failures halt instead of retrying.</p>
 </section>
 
-<section class="reveal">
-  <h2>Run it</h2>
-  <p>Clone, pull the model, start the UI. Full instructions, including ngspice
-  setup, are in the README.</p>
+<section>
+  <h2>Run it on your machine</h2>
+  <p>Clone, pull the model, start the UI. ngspice setup and textbook indexing are
+  in the README. Models load one at a time, so 8 GB of RAM and 4 GB of VRAM are
+  enough — that constraint is the design, not a limitation.</p>
 <pre><code>git clone https://github.com/rishii-hub/voltmind
 cd voltmind
 ollama pull qwen2.5:3b-instruct-q4_K_M
@@ -193,15 +215,9 @@ uv run --python 3.12 --extra rag --extra ui python -m voltmind.web
 </section>
 
 <footer>
-  VoltMind is open source under the MIT license, built by
-  <a href="https://github.com/rishii-hub">Vivek Sheel Rishi</a>.
+  <span>VoltMind is open source under the MIT license.</span>
+  <span>Built by <a href="https://github.com/rishii-hub">Vivek Sheel Rishi</a> in Bhubaneswar.</span>
 </footer>
 </div>
-<script>
-const io=new IntersectionObserver(es=>es.forEach(e=>{
-  if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}
-}),{threshold:.12});
-document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
-</script>
 </body>
 </html>
