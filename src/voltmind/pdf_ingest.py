@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import threading
 import sys
 import time
 from dataclasses import dataclass
@@ -74,13 +75,29 @@ def run_batch(
     end: int,
     timeout_s: float = 120.0,
     python: str = sys.executable,
+    render: bool = True,
 ) -> BatchResult:
     """Extract pages [start, end] in a child process, sampling its RSS."""
     cmd = [python, str(WORKER), str(pdf_path), str(start), str(end)]
+    if not render:
+        cmd.append("--no-render")
     t0 = time.monotonic()
     proc = subprocess.Popen(
         cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
     )
+    # Read stdout/stderr in a thread while sampling RSS: polling
+    # without reading deadlocks once the child's JSON fills the OS
+    # pipe buffer (real textbook batches do; synthetic ones did not).
+    outcome: dict = {}
+
+    def _communicate() -> None:
+        try:
+            outcome["stdout"], outcome["stderr"] = proc.communicate()
+        except BaseException as exc:  # noqa: BLE001
+            outcome["error"] = exc
+
+    reader = threading.Thread(target=_communicate, daemon=True)
+    reader.start()
     peak_rss = 0
     child = None
     if psutil is not None:
@@ -88,25 +105,23 @@ def run_batch(
             child = psutil.Process(proc.pid)
         except psutil.NoSuchProcess:
             child = None
-    try:
-        while proc.poll() is None:
-            if time.monotonic() - t0 > timeout_s:
-                proc.kill()
-                raise RuntimeError(
-                    f"pdf worker timed out after {timeout_s:.0f}s "
-                    f"on pages {start}-{end}"
-                )
-            if child is not None:
-                try:
-                    peak_rss = max(peak_rss, child.memory_info().rss)
-                except psutil.NoSuchProcess:
-                    pass
-            time.sleep(0.02)
-        stdout, stderr = proc.communicate()
-    except BaseException:
-        if proc.poll() is None:
+    while reader.is_alive():
+        if time.monotonic() - t0 > timeout_s:
             proc.kill()
-        raise
+            reader.join(timeout=5)
+            raise RuntimeError(
+                f"pdf worker timed out after {timeout_s:.0f}s "
+                f"on pages {start}-{end}"
+            )
+        if child is not None:
+            try:
+                peak_rss = max(peak_rss, child.memory_info().rss)
+            except psutil.NoSuchProcess:
+                pass
+        reader.join(timeout=0.02)
+    if "error" in outcome:
+        raise outcome["error"]
+    stdout, stderr = outcome["stdout"], outcome["stderr"]
     if proc.returncode != 0:
         raise RuntimeError(
             f"pdf worker failed (exit {proc.returncode}) on pages "
@@ -128,8 +143,21 @@ def ingest_pdf(
     page_count: int,
     batch_size: int = 2,
     timeout_s: float = 120.0,
+    render: bool = True,
+    retries: int = 1,
+    progress=None,
 ) -> list[BatchResult]:
-    return [
-        run_batch(pdf_path, start, end, timeout_s=timeout_s)
-        for start, end in plan_batches(page_count, batch_size)
-    ]
+    results = []
+    for start, end in plan_batches(page_count, batch_size):
+        for attempt in range(retries + 1):
+            try:
+                results.append(run_batch(
+                    pdf_path, start, end, timeout_s=timeout_s,
+                    render=render))
+                break
+            except RuntimeError:
+                if attempt == retries:
+                    raise
+        if progress is not None:
+            progress(end, page_count)
+    return results

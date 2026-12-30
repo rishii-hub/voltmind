@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 4:
+    if len(argv) not in (4, 5):
         print("usage: pdf_worker.py <pdf> <start> <end>", file=sys.stderr)
         return 2
     pdf_path, start, end = argv[1], int(argv[2]), int(argv[3])
@@ -31,8 +31,9 @@ def main(argv: list[str]) -> int:
             page = doc[page_no - 1]
             # Render at 150 dpi too: image-heavy pages must cost real
             # memory in the child, which is what Gate 0 measures.
-            pix = page.get_pixmap(dpi=150)
-            _ = pix.samples[:1]
+            if "--no-render" not in argv:
+                pix = page.get_pixmap(dpi=150)
+                _ = pix.samples[:1]
             pages.append({"page": page_no, "text": page.get_text()})
     from voltmind.memory import process_rss_bytes
 

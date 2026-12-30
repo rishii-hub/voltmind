@@ -39,3 +39,20 @@ def test_parse_worker_output_wrong_pages_raises():
 def test_parse_worker_output_non_json_raises():
     with pytest.raises(RuntimeError):
         parse_worker_output("not json", 1, 2)
+
+
+def test_run_batch_large_output_no_deadlock(tmp_path, monkeypatch):
+    # Regression: polling without reading stdout deadlocked once the
+    # child's JSON filled the OS pipe buffer (real textbook batches).
+    import json as _json
+
+    import voltmind.pdf_ingest as pdf_ingest
+
+    worker = tmp_path / "big_worker.py"
+    worker.write_text(
+        "import json, sys\n"
+        "print(json.dumps({'pages': [{'page': 1, 'text': 'x' * 300000}],"
+        " 'rss_bytes': 1}))\n")
+    monkeypatch.setattr(pdf_ingest, "WORKER", worker)
+    result = pdf_ingest.run_batch("ignored.pdf", 1, 1, timeout_s=30)
+    assert len(result.pages[0].text) == 300000

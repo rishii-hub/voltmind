@@ -73,8 +73,13 @@ def main() -> int:
         import pymupdf
         page_count = pymupdf.open(pdf).page_count
         question = args[1] if len(args) > 1 else QUESTION
+        if len(args) > 2:  # optional max pages for a first smoke test
+            page_count = min(page_count, int(args[2]))
     print(f"ingesting {pdf} ({page_count} pages) out-of-process...")
-    batches = ingest_pdf(pdf, page_count, batch_size=2)
+    batches = ingest_pdf(
+        pdf, page_count, batch_size=10, render=False,
+        progress=lambda done, total: print(
+            f"  ingested {done}/{total} pages", flush=True))
     pages = [(p.page, p.text) for b in batches for p in b.pages]
     chunks = chunk_pages(pdf.name, pages)
     print(f"{len(pages)} pages -> {len(chunks)} chunks")
