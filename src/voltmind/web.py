@@ -148,7 +148,7 @@ const pretty=t=>esc(t).replace(/kohm/g,'kΩ').replace(/Mohm/g,'MΩ')
   .replace(/ohm/g,'Ω').replace(/uF/g,'µF');
 function voice(){
   try{localStorage.removeItem('voltmind.voice')}catch(e){}
-  window.open('/voice','voltmind-voice','width=760,height=640');
+  window.open('/voice/','voltmind-voice-'+Date.now(),'width=760,height=640');
 }
 window.addEventListener('focus',()=>{
   try{
