@@ -13,7 +13,8 @@ INDEX_PATH = Path("data/index.jsonl")
 def ask_index(question: str, llm: Callable[[str], str],
               index: Index | None = None,
               embedder=None, reranker=None,
-              evict_llm: Callable[[], None] | None = None) -> RagAnswer:
+              evict_llm: Callable[[], None] | None = None,
+              style: str = "steps") -> RagAnswer:
     if index is None:
         if not INDEX_PATH.exists():
             return RagAnswer(
@@ -45,4 +46,4 @@ def ask_index(question: str, llm: Callable[[str], str],
                 reranker.close()
         hits = [h for _, h in sorted(zip(scores, hits),
                                      key=lambda t: -t[0])][:4]
-    return answer(question, hits, llm)
+    return answer(question, hits, llm, style=style)

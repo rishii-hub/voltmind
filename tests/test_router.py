@@ -44,3 +44,10 @@ def test_prompt_response_ask_cited():
 def test_prompt_response_clarify():
     data = prompt_response("hello", lambda prompt: "{}")
     assert data["kind"] == "clarify"
+
+
+def test_answer_style_reaches_prompt():
+    from voltmind.rag import Chunk, Hit, answer_prompt
+    hits = [Hit(Chunk("b.pdf", 1, "text"), 1.0)]
+    assert "numbered steps" in answer_prompt("q", hits, "steps")
+    assert "only the final answer" in answer_prompt("q", hits, "answer")

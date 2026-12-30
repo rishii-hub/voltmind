@@ -162,11 +162,19 @@ class RagAnswer:
     hits: list[Hit]
 
 
-def answer_prompt(question: str, hits: list[Hit]) -> str:
+def answer_prompt(question: str, hits: list[Hit],
+                  style: str = "steps") -> str:
     sources = "\n\n".join(
         f"[{i + 1}] ({h.chunk.doc} p.{h.chunk.page}) {h.chunk.text}"
         for i, h in enumerate(hits))
+    style_line = (
+        "Write the answer as numbered steps (1. 2. 3.), one idea per "
+        "step, showing the reasoning in order."
+        if style == "steps" else
+        "Give only the final answer in one or two sentences. "
+        "No working, no steps.")
     return f"""Answer the question using ONLY the sources below.
+{style_line}
 Reply with ONLY a JSON object:
 {{"answer": "<answer>", "citations": [{{"source": <number>,
 "quote": "<short verbatim quote, max 25 words, copied exactly from that source>"}}]}}
@@ -181,13 +189,13 @@ JSON:"""
 
 
 def answer(question: str, hits: list[Hit],
-           llm: Callable[[str], str]) -> RagAnswer:
+           llm: Callable[[str], str], style: str = "steps") -> RagAnswer:
     from .pipeline import parse_json_reply
 
     if not hits:
         return RagAnswer("Not in the indexed text.", [], "Unverified", [])
     try:
-        reply = parse_json_reply(llm(answer_prompt(question, hits)))
+        reply = parse_json_reply(llm(answer_prompt(question, hits, style)))
         text = str(reply.get("answer", "")).strip()
         raw_cites = reply.get("citations") or []
     except Exception:  # noqa: BLE001

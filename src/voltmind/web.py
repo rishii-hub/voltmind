@@ -56,6 +56,14 @@ background:#ededed;color:#141415;font-weight:500;font-size:14px;
 font-family:inherit;cursor:pointer;
 box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 button.primary:disabled{opacity:.5;cursor:wait}
+.seg{display:inline-flex;border:1px solid var(--hairline);
+border-radius:8px;overflow:hidden}
+.seg button{background:var(--card);color:var(--secondary);border:0;
+height:40px;padding:0 16px;font-size:14px;font-family:inherit;cursor:pointer}
+.seg button.on{background:var(--raised);color:var(--text)}
+.steps{margin:16px 0;padding-left:20px;color:var(--secondary)}
+.steps li{margin:6px 0}
+.answer{white-space:pre-line}
 .keycap{font-family:ui-monospace,Consolas,monospace;font-size:12px;
 color:var(--muted);border:1px solid var(--hairline);border-radius:4px;
 padding:2px 6px;background:var(--card)}
@@ -113,7 +121,11 @@ intent, deterministic code does the math.</p>
 <option value="design">Design</option><option value="ask">Ask books</option>
 </select>
 <button class="primary" id="go" onclick="go()">Run</button>
-<span class="keycap">Ctrl + Enter</span>
+<span class="seg" role="group" aria-label="Answer style">
+<button id="style-steps" class="on" onclick="setStyle('steps')">Step by step</button>
+<button id="style-answer" onclick="setStyle('answer')">Just the answer</button>
+</span>
+<span class="keycap">Enter</span>
 </div>
 <div class="examples">
 <button onclick="ex(this)">Design an astable 555 timer at 2kHz on 5V</button>
@@ -123,6 +135,10 @@ intent, deterministic code does the math.</p>
 </div>
 <div id="out"></div>
 <script>
+let style='steps';
+function setStyle(s){style=s;
+  document.getElementById('style-steps').classList.toggle('on',s==='steps');
+  document.getElementById('style-answer').classList.toggle('on',s==='answer');}
 function ex(el){document.getElementById('prompt').value=el.textContent;go();}
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const pretty=t=>esc(t).replace(/kohm/g,'kΩ').replace(/Mohm/g,'MΩ')
@@ -137,7 +153,7 @@ async function go(){
   const r=await fetch('/prompt',{method:'POST',
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({prompt:document.getElementById('prompt').value,
-      mode:document.getElementById('mode').value})});
+      mode:document.getElementById('mode').value,style:style})});
   const d=await r.json();
   if(d.kind==='ask'||d.kind==='clarify'){
     const cites=(d.citations||[]).map(c=>'<div class="cite"><div class="src">'
@@ -160,8 +176,11 @@ async function go(){
     +Number(d.measured).toPrecision(5)+'</div>'
     +'<div class="caption">Measured by ngspice with purchasable E-series parts</div>'
     +'<table>'+rows+'</table>'
-    +'<h3>Bill of materials</h3><pre>'+pretty(d.bom.join('\\n'))+'</pre>'
-    +(d.svg?'<h3>Schematic</h3><div class="svgwrap">'+d.svg+'</div>':'')
+    +((d.steps&&d.steps.length)?'<h3>Solution</h3><ol class="steps">'
+      +d.steps.map(s=>'<li>'+pretty(s)+'</li>').join('')+'</ol>':'')
+    +(d.style==='answer'?'':'<h3>Bill of materials</h3><pre>'
+      +pretty(d.bom.join('\\n'))+'</pre>'
+      +(d.svg?'<h3>Schematic</h3><div class="svgwrap">'+d.svg+'</div>':''))
     +'<details><summary>SPICE netlist</summary><pre>'
     +esc(d.deck)+'</pre></details></div>';
   }catch(e){
@@ -171,14 +190,14 @@ async function go(){
   }finally{btn.disabled=false;}
 }
 document.getElementById('prompt').addEventListener('keydown',e=>{
-  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))go();});
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go();}});
 </script></body></html>"""
 
 
 
 
 def design_response(prompt: str, llm: Callable[[str], str],
-                    runner=None) -> dict:
+                    runner=None, style: str = "steps") -> dict:
     kwargs = {"runner": runner} if runner is not None else {}
     result = solve_design(prompt, llm, **kwargs)
     attempts = [{"stage": a.stage, "detail": a.detail}
@@ -209,16 +228,26 @@ def design_response(prompt: str, llm: Callable[[str], str],
             for k, v in spec["params"].items()},
         "svg": svg,
         "attempts": attempts,
+        "style": style,
+        "steps": [
+            f"Identified circuit: {spec['class'].replace('_', ' ')}",
+            "Component values computed by the deterministic designer, "
+            "not by the model",
+            "Values snapped to purchasable E24/E12 parts: " +
+            ", ".join(bom(spec["class"], spec["params"])[:4]),
+            f"Simulated in ngspice: {TEMPLATES[spec['class']].metric} "
+            f"measured {result.measured:.5g}",
+        ] if style == "steps" else [],
     }
 
 
 def ask_response(prompt: str, llm: Callable[[str], str],
                  evict_llm=None, index=None, embedder=None,
-                 reranker=None) -> dict:
+                 reranker=None, style: str = "steps") -> dict:
     from .study import ask_index
     result = ask_index(prompt, llm, index=index, embedder=embedder,
-                       reranker=reranker, evict_llm=evict_llm)
-    return {"kind": "ask", "answer": result.answer,
+                       reranker=reranker, evict_llm=evict_llm, style=style)
+    return {"kind": "ask", "style": style, "answer": result.answer,
             "confidence": result.confidence,
             "citations": result.citations,
             "sources": [{"doc": h.chunk.doc, "page": h.chunk.page}
@@ -226,18 +255,23 @@ def ask_response(prompt: str, llm: Callable[[str], str],
 
 
 def prompt_response(prompt: str, llm: Callable[[str], str],
-                    mode: str = "auto", evict_llm=None, **ask_kwargs) -> dict:
+                    mode: str = "auto", style: str = "steps",
+                    evict_llm=None, **ask_kwargs) -> dict:
+    if style not in ("steps", "answer"):
+        style = "steps"
     if mode == "design":
-        return {"kind": "design", **design_response(prompt, llm)}
+        return {"kind": "design",
+                **design_response(prompt, llm, style=style)}
     if mode == "ask":
-        return ask_response(prompt, llm, evict_llm=evict_llm, **ask_kwargs)
+        return ask_response(prompt, llm, evict_llm=evict_llm,
+                            style=style, **ask_kwargs)
     decision = route(prompt)
     if decision.kind == "design":
         return {"kind": "design", "route": decision.reason,
-                **design_response(prompt, llm)}
+                **design_response(prompt, llm, style=style)}
     if decision.kind == "ask":
         return {**ask_response(prompt, llm, evict_llm=evict_llm,
-                               **ask_kwargs),
+                               style=style, **ask_kwargs),
                 "route": decision.reason}
     return {"kind": "clarify", "confidence": "Unverified",
             "answer": "Design a circuit, or ask the books? "
@@ -269,6 +303,7 @@ def make_handler(llm: Callable[[str], str], evict_llm=None):
                     data = prompt_response(
                         prompt, llm,
                         mode=str(payload.get("mode", "auto")),
+                        style=str(payload.get("style", "steps")),
                         evict_llm=evict_llm)
                 else:
                     data = design_response(prompt, llm)
