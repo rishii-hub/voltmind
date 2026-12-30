@@ -36,6 +36,10 @@ nav a:hover{color:var(--accent)}
 
 /* hero: live oscilloscope ground */
 .hero{position:relative;padding:84px 0 0}
+#gl{position:absolute;inset:-120px -28px auto -28px;height:760px;width:calc(100% + 56px);
+  pointer-events:none;opacity:.55;
+  -webkit-mask-image:linear-gradient(180deg,#000 58%,transparent);
+          mask-image:linear-gradient(180deg,#000 58%,transparent)}
 #scope{position:absolute;inset:-40px -28px auto -28px;height:560px;width:calc(100% + 56px);
   pointer-events:none;opacity:.9;
   -webkit-mask-image:linear-gradient(180deg,#000 62%,transparent);
@@ -100,6 +104,11 @@ footer{margin-top:104px;padding:34px 0 60px;border-top:1px solid var(--hairline)
 footer a{color:var(--secondary);transition:color .15s var(--ease)}
 footer a:hover{color:var(--accent)}
 
+#schem .wire{stroke:rgba(240,239,233,.55);stroke-width:2}
+#schem .part{stroke:var(--accent);stroke-width:2;fill:rgba(232,163,61,.05)}
+#schem .node{fill:var(--accent)}
+#schem .lbl{fill:var(--text);font:500 15px var(--mono)}
+#schem .lbl.dim{fill:var(--muted);font-size:13px}
 /* staggered reveal */
 .rv{opacity:0;transform:translateY(22px);
   transition:opacity .7s var(--ease),transform .7s var(--ease)}
@@ -131,7 +140,7 @@ footer a:hover{color:var(--accent)}
 </header>
 
 <div class="hero">
-  <canvas id="scope" aria-hidden="true"></canvas>
+  <canvas id="gl" aria-hidden="true"></canvas><canvas id="scope" aria-hidden="true"></canvas>
   <div class="inner">
     <h1 class="rv">Electronics answers you can <span class="amber">check</span>, on the laptop you already own</h1>
     <p class="lede rv d1">VoltMind designs circuits and verifies them in ngspice
@@ -142,7 +151,7 @@ footer a:hover{color:var(--accent)}
       <a class="textlink" href="#evidence">See the evidence labels</a>
     </div>
     <p class="readout rv d3">CH1&nbsp; 555 astable&nbsp; <b>1004.7 Hz</b> measured / 1 kHz target&nbsp;&nbsp;·&nbsp;&nbsp;move your cursor over the trace</p>
-    <div class="frame rv d4" data-subject>
+    <div class="frame rv d4" data-subject data-parallax="0.04">
       <div class="bar"><i></i><i></i><i></i><span>127.0.0.1:8765</span></div>
       <img src="design.png" alt="VoltMind design result: verified 555 timer with schematic, E-series component values, BOM and worked solution">
     </div>
@@ -185,7 +194,7 @@ footer a:hover{color:var(--accent)}
       </div>
     </div>
   </div>
-  <img class="shot rv" src="ask.png" alt="VoltMind textbook answer with a verified citation to page 150">
+  <img class="shot rv" data-parallax="0.03" src="ask.png" alt="VoltMind textbook answer with a verified citation to page 150">
 </section>
 
 <section id="why">
@@ -204,6 +213,35 @@ footer a:hover{color:var(--accent)}
   memory. 213 tests and a fuzz harness guard the boundary: a fail-closed sanitizer
   and topology linter run before any simulation, ngspice always runs isolated with
   a hard timeout, and security failures halt instead of retrying.</p>
+</section>
+
+
+<section id="circuit">
+  <h2 class="rv">One prompt in. A checked circuit out.</h2>
+  <p class="rv d1">Scroll: the 555 astable draws itself the way VoltMind builds it —
+  values chosen by code, snapped to parts you can buy, then measured in simulation.</p>
+  <svg id="schem" viewBox="0 0 960 300" fill="none" aria-hidden="true"
+       style="width:100%;margin-top:40px">
+    <path class="wire" d="M80 60 H880"/>
+    <path class="wire" d="M200 60 V120"/>
+    <path class="wire" d="M200 180 V240 H480"/>
+    <path class="wire" d="M480 240 V120"/>
+    <path class="wire" d="M480 60 V120"/>
+    <path class="wire" d="M620 150 H880"/>
+    <path class="wire" d="M480 240 V272 M440 272 H520 M456 282 H504 M472 292 H488"/>
+    <rect class="part" x="182" y="120" width="36" height="60" rx="4"/>
+    <rect class="part" x="462" y="120" width="36" height="60" rx="4"/>
+    <rect class="part" x="420" y="105" width="200" height="90" rx="8"/>
+    <text x="520" y="146" class="lbl" text-anchor="middle">NE555</text>
+    <text x="520" y="170" class="lbl dim" text-anchor="middle">astable · 1 kHz</text>
+    <text x="150" y="156" class="lbl">RA 1k</text>
+    <text x="512" y="156" class="lbl">RB 6.8k</text>
+    <text x="700" y="138" class="lbl">OUT</text>
+    <text x="80" y="44" class="lbl dim">VCC 5V</text>
+    <circle class="node" cx="200" cy="60" r="5"/>
+    <circle class="node" cx="480" cy="60" r="5"/>
+    <circle class="node" cx="480" cy="240" r="5"/>
+  </svg>
 </section>
 
 <section>
@@ -272,6 +310,89 @@ uv run --python 3.12 --extra rag --extra ui python -m voltmind.web
     const h=document.documentElement;
     bar.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';
   },{passive:true});
+})();
+
+// WebGL phosphor ground: slow amber field, mouse-lit
+(function(){
+  const cv=document.getElementById('gl');
+  const gl=cv.getContext('webgl',{antialias:false});
+  if(!gl)return;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const vs='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const fs=`precision mediump float;
+    uniform vec2 r;uniform float t;uniform vec2 m;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+                 mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+    void main(){
+      vec2 uv=gl_FragCoord.xy/r;
+      float n=noise(uv*3.+vec2(t*.03,t*.017))*.6
+             +noise(uv*7.-vec2(t*.02,0.))*.4;
+      float d=distance(uv,m);
+      float glow=smoothstep(.75,.0,d)*.5;
+      vec3 base=vec3(.055,.055,.06);
+      vec3 amber=vec3(.91,.64,.24);
+      vec3 col=base+amber*(n*.10+glow*.16);
+      col*=smoothstep(1.05,.25,uv.y);
+      gl_FragColor=vec4(col,1.);
+    }`;
+  function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);
+    gl.compileShader(s);return s;}
+  const pr=gl.createProgram();
+  gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));
+  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(pr);gl.useProgram(pr);
+  const buf=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(pr,'p');
+  gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  const uR=gl.getUniformLocation(pr,'r'),uT=gl.getUniformLocation(pr,'t'),
+        uM=gl.getUniformLocation(pr,'m');
+  let mx=.7,my=.75;
+  addEventListener('pointermove',e=>{
+    mx=e.clientX/innerWidth;my=1-e.clientY/innerHeight;});
+  function frame(now){
+    const d=Math.min(devicePixelRatio||1,1.5);
+    const w=cv.clientWidth*d|0,h=cv.clientHeight*d|0;
+    if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);}
+    gl.uniform2f(uR,w,h);gl.uniform1f(uT,now*.001);gl.uniform2f(uM,mx,my);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    if(!reduced)requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+// parallax + scroll-drawn schematic
+(function(){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const els=[...document.querySelectorAll('[data-parallax]')];
+  const wires=[...document.querySelectorAll('#schem .wire, #schem .part')];
+  wires.forEach(w=>{
+    const L=w.getTotalLength?w.getTotalLength():600;
+    w.style.strokeDasharray=L;w.style.strokeDashoffset=reduced?0:L;
+    w.dataset.len=L;
+  });
+  function onScroll(){
+    if(reduced)return;
+    const vh=innerHeight;
+    els.forEach(el=>{
+      const r=el.getBoundingClientRect();
+      const off=(r.top+r.height/2-vh/2)*parseFloat(el.dataset.parallax);
+      el.style.transform='translateY('+(-off).toFixed(1)+'px)';
+    });
+    const sc=document.getElementById('schem');
+    if(sc){
+      const r=sc.getBoundingClientRect();
+      const p=Math.min(1,Math.max(0,(vh-r.top)/(vh*.85)));
+      wires.forEach((w,i)=>{
+        const local=Math.min(1,Math.max(0,p*1.6-i*.09));
+        w.style.strokeDashoffset=w.dataset.len*(1-local);
+      });
+    }
+  }
+  addEventListener('scroll',onScroll,{passive:true});
+  onScroll();
 })();
 </script>
 </body>
