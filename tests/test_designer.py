@@ -64,3 +64,14 @@ def test_solve_design_ratio_correction():
         runner=lambda deck, timeout_s=30.0: FakeSim(stdout=next(outputs)))
     assert result.passed
     assert [a.stage for a in result.attempts] == ["spec", "ok"]
+
+
+def test_solve_design_refuses_targetless_question():
+    from voltmind.pipeline import solve_design
+    calls = []
+    result = solve_design(
+        "How does a zener diode regulate voltage?",
+        lambda prompt: calls.append(prompt) or "{}")
+    assert not result.passed
+    assert result.attempts[0].stage == "parse"
+    assert calls == []  # model never gets to invent a target

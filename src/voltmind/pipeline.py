@@ -278,6 +278,16 @@ def solve_design(user_prompt: str,
             ", ".join(f"{h.code}({h.match!r})" for h in hits)))
         result.seconds = time.monotonic() - started
         return result
+    if not any(ch.isdigit() for ch in user_prompt):
+        # No explicit target: the model would invent one (observed:
+        # "How does a zener diode regulate voltage?" in Design mode
+        # produced a hallucinated 5V/11V design). Refuse and clarify.
+        result.attempts.append(Attempt(
+            0, "parse",
+            "no design target in prompt; add a numeric target "
+            "(e.g. '5V output') or use Ask/Auto mode for questions"))
+        result.seconds = time.monotonic() - started
+        return result
 
     try:
         intent = parse_json_reply(llm(design_extraction_prompt(user_prompt)))
