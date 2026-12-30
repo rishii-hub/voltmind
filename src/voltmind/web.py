@@ -169,11 +169,13 @@ async function go(){
     +'</pre></div>';return;}
   const rows=Object.entries(d.params_display).map(([k,v])=>
     '<tr><td>'+esc(k)+'</td><td>'+pretty(v)+'</td></tr>').join('');
+  const units={fc:'Hz',frequency:'Hz',gain:'',gain_at_159hz:'',
+    vout:'V',vdc:'V',hysteresis:'V'};
   const metric=d.metric.replace(/_/g,' ');
   out.innerHTML='<div class="card"><div class="status"><span class="dot">'
     +'</span>Verified · '+esc(d.class.replace(/_/g,' '))+'</div>'
     +'<div class="figure">'+esc(metric)+' '
-    +Number(d.measured).toPrecision(5)+'</div>'
+    +Number(d.measured).toPrecision(5)+' <span class="unit">'+(units[d.metric]||'')+'</span></div>'
     +'<div class="caption">Measured by ngspice with purchasable E-series parts</div>'
     +'<table>'+rows+'</table>'
     +((d.steps&&d.steps.length)?'<h3>Solution</h3><ol class="steps">'
