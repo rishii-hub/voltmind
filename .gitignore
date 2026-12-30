@@ -13,3 +13,4 @@ data/
 results/*
 !results/gate6_runs.jsonl
 probe-output.txt
+*.zip
