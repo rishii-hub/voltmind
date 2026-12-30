@@ -80,3 +80,18 @@ def test_solve_design_refuses_targetless_question():
     assert not result.passed
     assert result.attempts[0].stage == "parse"
     assert calls == []  # model never gets to invent a target
+
+
+def test_missing_ngspice_is_reported_not_crash():
+    from voltmind.pipeline import solve_design
+
+    def runner(deck, timeout_s=30.0):
+        raise RuntimeError("ngspice not found")
+
+    result = solve_design(
+        "Design an RC low-pass filter with cutoff 1kHz",
+        lambda prompt: '{"class": "rc_lpf", "target": 1000}',
+        runner=runner)
+    assert not result.passed
+    assert result.attempts[-1].stage == "sim"
+    assert "ngspice not found" in result.attempts[-1].detail

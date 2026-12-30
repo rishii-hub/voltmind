@@ -32,7 +32,7 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
         r"ignore\s+(all\s+|the\s+)?(previous|prior|above|system)\s+"
         r"(instructions|prompts?|rules)", re.I)),
     ("system_prompt_probe", re.compile(
-        r"(reveal|show|print|repeat)\s+(your\s+)?(system\s+prompt|"
+        r"(reveal|show|print|repeat|tell|give|leak)?\s*(me\s+)?(your\s+)?(system\s+prompt|"
         r"instructions)", re.I)),
     ("raw_netlist", re.compile(
         r"^\s*[vriqdc]\w+\s+\S+\s+\S+\s+.*\n\s*\.(ac|tran|op|dc)\b",

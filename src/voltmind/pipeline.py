@@ -192,6 +192,11 @@ def solve(user_prompt: str,
             break  # hard halt: never retry security failures
         except LintHalt as exc:
             last_stage, last_detail = "lint", str(exc)
+        except (RuntimeError, OSError) as exc:
+            # e.g. ngspice not installed: report, never crash
+            result.attempts.append(Attempt(index, "sim", str(exc),
+                                           copy.deepcopy(current)))
+            break
             result.attempts.append(Attempt(index, last_stage, last_detail,
                                            copy.deepcopy(current)))
             continue
@@ -338,6 +343,9 @@ def solve_design(user_prompt: str,
             break
         except LintHalt as exc:
             result.attempts.append(Attempt(index, "lint", str(exc), spec))
+            break
+        except (RuntimeError, OSError) as exc:
+            result.attempts.append(Attempt(index, "sim", str(exc), spec))
             break
         if sim.returncode != 0:
             result.attempts.append(Attempt(

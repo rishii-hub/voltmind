@@ -55,6 +55,8 @@ _PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("chained_command", re.compile(
         r";\s*(?:" + "|".join(_FORBIDDEN_COMMANDS) + r")\b", re.I)),
     ("save_to_path", re.compile(r"^\s*\.?save\s+\S*[/\\]", re.I)),
+    ("function_call_escape", re.compile(
+        r"\b(?:system|shell|exec|popen|getenv)\s*\(", re.I)),
 ]
 
 
