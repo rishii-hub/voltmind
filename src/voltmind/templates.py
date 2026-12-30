@@ -259,7 +259,7 @@ R1 in n1 {_fmt(p['r'])}
 R2 n1 vp {_fmt(p['r'])}
 C1 n1 out {_fmt(2 * p['c'])}
 C2 vp 0 {_fmt(p['c'])}
-E1 out 0 vp 0 100000
+E1 out 0 vp out 100000
 .ac dec 20 1 1meg
 .print ac vm(out) vp(out)
 .end

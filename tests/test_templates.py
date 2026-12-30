@@ -98,3 +98,8 @@ def test_oscillation_frequency():
 def test_average_after():
     rows = [[0.0, 0.0], [0.05, 10.0], [0.09, 8.0], [0.1, 8.0]]
     assert sim_output.average_after(rows, 0.08) == pytest.approx(8.0)
+
+
+def test_sallen_key_is_unity_follower_not_open_loop():
+    deck, _ = build_netlist("sallen_key_lpf")
+    assert "E1 out 0 vp out 100000" in deck
