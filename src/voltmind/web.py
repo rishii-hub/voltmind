@@ -354,7 +354,10 @@ def make_handler(llm: Callable[[str], str], evict_llm=None):
             else:
                 self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # browser cancelled a big model download
 
         def do_POST(self):
             length = int(self.headers.get("Content-Length", 0))
