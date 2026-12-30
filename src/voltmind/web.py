@@ -65,7 +65,7 @@ async function go(){
   const esc=t=>String(t).replace(/</g,'&lt;');
   if(d.kind==='ask'||d.kind==='clarify'){
     const cites=(d.citations||[]).map(c=>'<pre>['+esc(c.doc)+' p.'+c.page
-      +'] verified='+c.verified+'\n'+esc(c.quote)+'</pre>').join('');
+      +'] verified='+c.verified+'\\n'+esc(c.quote)+'</pre>').join('');
     out.innerHTML='<div class="card"><span class="badge'
       +(d.confidence==='Cited'?'':' bad')+'">'+d.confidence+'</span> '
       +'<p>'+esc(d.answer)+'</p>'+cites+'</div>';return;}
@@ -77,7 +77,7 @@ async function go(){
   out.innerHTML='<div class="card"><span class="badge">'+d.confidence
     +'</span> <b>'+d.class+'</b> &nbsp; '+d.metric+' = '
     +Number(d.measured).toPrecision(6)+'<table>'+rows+'</table>'
-    +'<b>BOM</b><pre>'+d.bom.join('\n')+'</pre>'
+    +'<b>BOM</b><pre>'+d.bom.join('\\n')+'</pre>'
     +(d.svg||'')+'<pre>'+d.deck.replace(/</g,'&lt;')+'</pre></div>';
 }
 </script></body></html>"""
