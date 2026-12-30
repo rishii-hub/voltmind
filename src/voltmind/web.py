@@ -196,6 +196,17 @@ document.getElementById('prompt').addEventListener('keydown',e=>{
 
 
 
+def _solution_steps(spec: dict, measured: float) -> list[str]:
+    from .explain import explain
+    steps = explain(spec["class"], spec.get("target", measured),
+                    spec["params"])
+    metric = TEMPLATES[spec["class"]].metric.replace("_", " ")
+    steps.append(
+        f"Verified in ngspice with the E-series parts above: "
+        f"{metric} measured {measured:.5g}")
+    return steps
+
+
 def design_response(prompt: str, llm: Callable[[str], str],
                     runner=None, style: str = "steps") -> dict:
     kwargs = {"runner": runner} if runner is not None else {}
@@ -229,15 +240,8 @@ def design_response(prompt: str, llm: Callable[[str], str],
         "svg": svg,
         "attempts": attempts,
         "style": style,
-        "steps": [
-            f"Identified circuit: {spec['class'].replace('_', ' ')}",
-            "Component values computed by the deterministic designer, "
-            "not by the model",
-            "Values snapped to purchasable E24/E12 parts: " +
-            ", ".join(bom(spec["class"], spec["params"])[:4]),
-            f"Simulated in ngspice: {TEMPLATES[spec['class']].metric} "
-            f"measured {result.measured:.5g}",
-        ] if style == "steps" else [],
+        "steps": _solution_steps(spec, result.measured)
+        if style == "steps" else [],
     }
 
 

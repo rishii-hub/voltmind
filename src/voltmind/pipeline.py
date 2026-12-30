@@ -329,7 +329,8 @@ def solve_design(user_prompt: str,
                                            {"class": class_name,
                                             "target": design_target}))
             break
-        spec = {"class": class_name, "params": params}
+        spec = {"class": class_name, "params": params,
+                "target": design_target}
         try:
             sim = runner(deck, timeout_s=30.0)
         except SecurityHalt as exc:
