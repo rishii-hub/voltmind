@@ -266,6 +266,7 @@ def solve_design(user_prompt: str,
     `target` here is only for scoring; design uses the extracted one.
     """
     from .designer import DesignError, design
+    from .eseries import snap_params
 
     started = time.monotonic()
     result = SolveResult(passed=False)
@@ -296,13 +297,22 @@ def solve_design(user_prompt: str,
     score_target = target if target is not None else design_target
     tol = tolerance if tolerance is not None else template.tolerance
 
+    seen_params: set[str] = set()
     for index in range(1, max_attempts + 1):
         if time.monotonic() - started > wall_cap_s:
             result.attempts.append(Attempt(index, "sim",
                                            "90s wall cap exceeded"))
             break
         try:
-            params = design(class_name, design_target, knowns)
+            params = snap_params(class_name,
+                                 design(class_name, design_target, knowns))
+            if canonical(params) in seen_params:
+                result.attempts.append(Attempt(
+                    index, "spec",
+                    "E-series values cannot get closer to target",
+                    {"class": class_name, "params": params}))
+                break
+            seen_params.add(canonical(params))
             deck, params = build_netlist(class_name, params)
         except (DesignError, TemplateError) as exc:
             result.attempts.append(Attempt(index, "lint", str(exc),

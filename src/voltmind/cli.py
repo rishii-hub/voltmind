@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 from .confidence import label
+from .eseries import bom, eng
 from .ollama_client import OllamaClient
 from .pipeline import solve_design
 from .templates import TEMPLATES
@@ -45,7 +46,13 @@ def main(argv: list[str] | None = None) -> int:
     template = TEMPLATES[spec["class"]]
     print(f"\nClass: {spec['class']}")
     for name, value in spec["params"].items():
-        print(f"  {name} = {value:.6g}")
+        unit = ("ohm" if name.startswith("r") else
+                "F" if name == "c" else
+                "V" if name in ("vin", "vcc", "vm", "vz") else "")
+        print(f"  {name} = {eng(value, unit)}")
+    print("BOM:")
+    for line in bom(spec["class"], spec["params"]):
+        print(f"  {line}")
     print(f"{template.metric} = {result.measured:.6g} "
           f"[{label(sim_passed=True).value}: ngspice simulation]")
 

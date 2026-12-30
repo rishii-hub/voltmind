@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Callable
 
 from .confidence import label
+from .eseries import bom, eng
 from .ollama_client import OllamaClient
 from .pipeline import solve_design
 from .templates import TEMPLATES
@@ -60,11 +61,12 @@ async function go(){
   if(!d.passed){out.innerHTML='<div class="card"><span class="badge bad">'
     +'Unverified</span><pre>'+d.attempts.map(a=>'['+a.stage+'] '+a.detail)
     .join('\\n')+'</pre></div>';return;}
-  const rows=Object.entries(d.params).map(([k,v])=>
-    '<tr><td>'+k+'</td><td>'+Number(v).toPrecision(5)+'</td></tr>').join('');
+  const rows=Object.entries(d.params_display).map(([k,v])=>
+    '<tr><td>'+k+'</td><td>'+v+'</td></tr>').join('');
   out.innerHTML='<div class="card"><span class="badge">'+d.confidence
     +'</span> <b>'+d.class+'</b> &nbsp; '+d.metric+' = '
     +Number(d.measured).toPrecision(6)+'<table>'+rows+'</table>'
+    +'<b>BOM</b><pre>'+d.bom.join('\n')+'</pre>'
     +(d.svg||'')+'<pre>'+d.deck.replace(/</g,'&lt;')+'</pre></div>';
 }
 </script></body></html>"""
@@ -94,6 +96,12 @@ def design_response(prompt: str, llm: Callable[[str], str],
         "metric": TEMPLATES[spec["class"]].metric,
         "measured": result.measured,
         "deck": result.deck,
+        "bom": bom(spec["class"], spec["params"]),
+        "params_display": {
+            k: eng(v, "ohm" if k.startswith("r") else
+                   "F" if k == "c" else "V" if k in ("vin", "vcc", "vm", "vz")
+                   else "")
+            for k, v in spec["params"].items()},
         "svg": svg,
         "attempts": attempts,
     }
