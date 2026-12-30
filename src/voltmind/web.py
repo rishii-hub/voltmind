@@ -348,8 +348,11 @@ def make_handler(llm: Callable[[str], str], evict_llm=None):
             self.send_header("Cross-Origin-Opener-Policy", "same-origin")
             self.send_header("Cross-Origin-Embedder-Policy",
                              "require-corp")
-            self.send_header("Cache-Control",
-                             "public, max-age=31536000, immutable")
+            if target.suffix in (".wasm", ".gz"):
+                self.send_header("Cache-Control",
+                                 "public, max-age=31536000, immutable")
+            else:
+                self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(body)
 
