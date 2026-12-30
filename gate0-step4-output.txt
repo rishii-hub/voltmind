@@ -1,0 +1,9 @@
+generated synthetic PDF: results\synthetic-10page.pdf (1.4 MiB)
+batch pages 1-2: 0.4s, child peak RSS 54.8 MiB
+batch pages 3-4: 0.3s, child peak RSS 54.7 MiB
+batch pages 5-6: 0.4s, child peak RSS 54.4 MiB
+batch pages 7-8: 0.4s, child peak RSS 54.3 MiB
+batch pages 9-10: 0.3s, child peak RSS 54.3 MiB
+parent peak RSS 63.9 MiB, peak VRAM 217 MiB
+report: results\gate0-pdf-ingest.json
+GATE 0 STEP 4: PASS (10 pages, 5 child batches)

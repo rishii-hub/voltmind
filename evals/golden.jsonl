@@ -1,0 +1,11 @@
+{"id": "g01", "class": "voltage_divider", "prompt": "Design a voltage divider that steps 12V down to 3V. Choose resistor values.", "target": 3.0, "tolerance": 0.1}
+{"id": "g02", "class": "rc_lpf", "prompt": "Design an RC low-pass filter with cutoff frequency 1kHz. Choose R and C.", "target": 1000.0, "tolerance": 0.2}
+{"id": "g03", "class": "rc_hpf", "prompt": "Design an RC high-pass filter with cutoff frequency 500Hz. Choose R and C.", "target": 500.0, "tolerance": 0.2}
+{"id": "g04", "class": "inverting_opamp", "prompt": "Design an inverting op-amp amplifier with gain magnitude 20. Choose resistor values.", "target": 20.0, "tolerance": 0.15}
+{"id": "g05", "class": "noninverting_opamp", "prompt": "Design a non-inverting op-amp amplifier with gain 5. Choose resistor values.", "target": 5.0, "tolerance": 0.15}
+{"id": "g06", "class": "opamp_integrator", "prompt": "Design an op-amp integrator whose gain magnitude at 159Hz is 2. Choose R and C.", "target": 2.0, "tolerance": 0.2}
+{"id": "g07", "class": "ce_bjt", "prompt": "Design a common-emitter BJT amplifier on a 12V supply with voltage gain about 10. Choose Rc and Re.", "target": 10.0, "tolerance": 0.4}
+{"id": "g08", "class": "half_wave_rectifier", "prompt": "Design a half-wave rectifier with 15V peak 50Hz input and about 14.3V DC output. Choose load and filter capacitor.", "target": 14.3, "tolerance": 0.15}
+{"id": "g09", "class": "full_wave_rectifier", "prompt": "Design a full-wave bridge rectifier with 14V peak 50Hz input and about 12.6V DC output. Choose load and filter capacitor.", "target": 12.6, "tolerance": 0.15}
+{"id": "g10", "class": "zener_regulator", "prompt": "Design a zener regulator giving 9.1V output from 15V input. Choose the series resistor and load.", "target": 9.1, "tolerance": 0.1}
+{"id": "g11", "class": "astable_555", "prompt": "Design an astable 555 timer on 5V oscillating at about 1kHz. Choose RA, RB and C.", "target": 1000.0, "tolerance": 0.2}

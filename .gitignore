@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+# Local model weights and ingested textbooks never go in git
+models/
+*.gguf
+data/
+*.pdf
+results/*
+!results/gate6_runs.jsonl
+probe-output.txt

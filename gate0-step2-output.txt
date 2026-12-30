@@ -1,0 +1,9 @@
+Ollama 0.40.26 | model qwen2.5:3b-instruct-q4_K_M | num_ctx 4096
+RAM available at start: 2.0 GiB
+cycle 1: load 3.7s, 74.6 tok/s, peak VRAM 2368 MiB, peak RSS 1.2 GiB, GPU offload 100%, evict verified in 1.2s
+cycle 2: load 3.5s, 74.5 tok/s, peak VRAM 2366 MiB, peak RSS 1.2 GiB, GPU offload 100%, evict verified in 1.2s
+cycle 3: load 3.7s, 72.4 tok/s, peak VRAM 2378 MiB, peak RSS 1.2 GiB, GPU offload 100%, evict verified in 1.3s
+cycle 4: load 4.4s, 68.1 tok/s, peak VRAM 2467 MiB, peak RSS 1.2 GiB, GPU offload 100%, evict verified in 1.3s
+cycle 5: load 4.0s, 68.9 tok/s, peak VRAM 2292 MiB, peak RSS 1.2 GiB, GPU offload 100%, evict verified in 1.3s
+report: results\gate0-llm-cycle.json
+GATE 0 STEP 2: PASS (5/5 cycles)
