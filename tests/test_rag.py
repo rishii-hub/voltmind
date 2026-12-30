@@ -74,3 +74,27 @@ def test_index_roundtrip(tmp_path):
     loaded = Index.load(path)
     assert len(loaded.chunks) == len(index.chunks)
     assert loaded.chunks[0].embedding == index.chunks[0].embedding
+
+
+def test_verify_quote_hyphenated_line_break():
+    chunk = ("Zener diodes regulate voltage by acting as complementary "
+             "loads, drawing more or less cur- rent as necessary")
+    assert verify_quote(
+        "drawing more or less current as necessary", chunk)
+
+
+def test_answer_reassigns_misattributed_quote():
+    from voltmind.rag import Chunk, Hit
+    hits = [Hit(Chunk("book.pdf", 4,
+                      "In astable mode the 555 frequency is f equals "
+                      "1.44 divided by (RA plus twice RB) times C."), 1.0),
+            Hit(Chunk("book.pdf", 5, "Op-amp gain basics."), 0.5)]
+    q = "555 astable frequency"
+    # quote is real (p.4 chunk) but model cites source 2
+    llm = lambda prompt: json.dumps({  # noqa: E731
+        "answer": "f = 1.44/((RA+2RB)C)",
+        "citations": [{"source": 2,
+                       "quote": "the 555 frequency is f equals 1.44"}]})
+    result = answer(q, hits, llm)
+    assert result.confidence == "Cited"
+    assert result.citations[0]["page"] == 4

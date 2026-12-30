@@ -40,6 +40,8 @@ def chunk_pages(doc: str, pages: Sequence[tuple[int, str]],
     chunks: list[Chunk] = []
     for page_no, text in pages:
         text = re.sub(r"\s+", " ", text).strip()
+        # de-hyphenate line-break splits: "cur- rent" -> "current"
+        text = re.sub(r"(\w)- (\w)", r"\1\2", text)
         if not text:
             continue
         start = 0
@@ -130,7 +132,8 @@ class Index:
 
 
 def normalize(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+    text = re.sub(r"(\w)-\s+(\w)", r"\1\2", text.lower())
+    return re.sub(r"[^a-z0-9]+", " ", text).strip()
 
 
 def verify_quote(quote: str, chunk_text: str) -> bool:
@@ -166,7 +169,7 @@ def answer_prompt(question: str, hits: list[Hit]) -> str:
     return f"""Answer the question using ONLY the sources below.
 Reply with ONLY a JSON object:
 {{"answer": "<answer>", "citations": [{{"source": <number>,
-"quote": "<verbatim quote from that source supporting the answer>"}}]}}
+"quote": "<short verbatim quote, max 25 words, copied exactly from that source>"}}]}}
 If the sources do not contain the answer, set answer to
 "Not in the indexed text." and citations to [].
 
@@ -196,9 +199,17 @@ def answer(question: str, hits: list[Hit],
         except (KeyError, ValueError, IndexError, TypeError):
             continue
         quote = str(cite.get("quote", ""))
+        verified = verify_quote(quote, hit.chunk.text)
+        if not verified:
+            # Model often quotes a real passage but attributes it to
+            # the wrong source number; reassign if it verifies elsewhere.
+            for other in hits:
+                if verify_quote(quote, other.chunk.text):
+                    hit, verified = other, True
+                    break
         citations.append({
             "doc": hit.chunk.doc, "page": hit.chunk.page, "quote": quote,
-            "verified": verify_quote(quote, hit.chunk.text)})
+            "verified": verified})
     verified = [c for c in citations if c["verified"]]
     confidence = "Cited" if verified and text else "Unverified"
     if not verified:
