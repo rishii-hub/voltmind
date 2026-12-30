@@ -51,3 +51,20 @@ def test_answer_style_reaches_prompt():
     hits = [Hit(Chunk("b.pdf", 1, "text"), 1.0)]
     assert "numbered steps" in answer_prompt("q", hits, "steps")
     assert "only the final answer" in answer_prompt("q", hits, "answer")
+
+
+def test_ask_fast_path_never_evicts_llm():
+    from voltmind.study import ask_index
+    chunk = Chunk("book.pdf", 4,
+                  "zener diode regulates voltage zener voltage "
+                  "regulation diode breakdown", [1.0, 0.0])
+    evicted = []
+    llm = lambda prompt: json.dumps({  # noqa: E731
+        "answer": "It regulates.",
+        "citations": [{"source": 1,
+                       "quote": "zener diode regulates voltage"}]})
+    result = ask_index("How does a zener diode regulate voltage?",
+                       llm, index=Index([chunk]),
+                       evict_llm=lambda: evicted.append(True))
+    assert result.confidence == "Cited"
+    assert evicted == []

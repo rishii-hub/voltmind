@@ -9,6 +9,18 @@ from .rag import Index, RagAnswer, answer
 
 INDEX_PATH = Path("data/index.jsonl")
 
+_cache: dict = {}
+
+
+def load_index_cached(path: Path = INDEX_PATH) -> Index | None:
+    if not path.exists():
+        return None
+    stamp = path.stat().st_mtime
+    if _cache.get("stamp") != stamp:
+        _cache["index"] = Index.load(path)
+        _cache["stamp"] = stamp
+    return _cache["index"]
+
 
 def ask_index(question: str, llm: Callable[[str], str],
               index: Index | None = None,
@@ -16,11 +28,20 @@ def ask_index(question: str, llm: Callable[[str], str],
               evict_llm: Callable[[], None] | None = None,
               style: str = "steps") -> RagAnswer:
     if index is None:
-        if not INDEX_PATH.exists():
+        index = load_index_cached()
+        if index is None:
             return RagAnswer(
                 "No books indexed yet. Run scripts/index_books.py first.",
                 [], "Unverified", [])
-        index = Index.load(INDEX_PATH)
+    # Fast path: BM25 alone puts the right pages in the top 4 for
+    # textbook questions (verified on the Kuphaldt corpus), and it
+    # needs no embedding/reranker load, so the LLM stays warm.
+    # Hybrid sequential path remains for weak lexical matches.
+    if embedder is None and reranker is None:
+        hits = index.search(question, None, top_k=4)
+        raw = index.bm25(question)
+        if hits and max(raw, default=0) >= 1.0:
+            return answer(question, hits, llm, style=style)
     if evict_llm is not None:
         evict_llm()  # LLM out before CPU models load (Gate 0 rule)
     own_embedder = embedder is None

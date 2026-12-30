@@ -148,7 +148,7 @@ async function go(){
   const btn=document.getElementById('go');
   btn.disabled=true;
   out.innerHTML='<div class="card working"><span class="dot"></span>'
-    +'Working locally. Design takes seconds, book answers reload models and take about 30 seconds.</div>';
+    +'Working locally, usually a few seconds.</div>';
   try{
   const r=await fetch('/prompt',{method:'POST',
     headers:{'Content-Type':'application/json'},
@@ -331,7 +331,7 @@ def main() -> int:
 
     def llm(text: str) -> str:
         return client.generate(MODEL, text, seed=42, temperature=0.0,
-                               num_ctx=4096, num_predict=256
+                               num_ctx=4096, num_predict=192
                                ).get("response", "")
 
     server = ThreadingHTTPServer(
